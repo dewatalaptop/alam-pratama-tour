@@ -83,7 +83,7 @@
         '<input class="hp-jebakan" id="web" tabindex="-1" autocomplete="off" aria-hidden="true">' +
         '<div id="galat"></div>' +
         '<button class="tombol oranye" style="width:100%" id="kirim" type="submit">Kirim Permintaan</button>' +
-        '<p class="catatan-kecil">Belum ada pembayaran saat ini. Tim kami akan menghubungi Anda lewat WhatsApp untuk konfirmasi' + (set.persenDp ? '; DP umumnya ' + Number(set.persenDp) + '%' : '') + '. Total di atas adalah perkiraan.</p>' +
+        '<p class="catatan-kecil">Belum ada pembayaran saat ini. Tim kami akan menghubungi Anda lewat WhatsApp untuk konfirmasi' + (Number(set.dpPerOrang) > 0 ? '; DP ' + A.rupiah(Number(set.dpPerOrang)) + ' per orang' : set.persenDp ? '; DP umumnya ' + Number(set.persenDp) + '%' : '') + '. Total di atas adalah perkiraan.</p>' +
       '</form>') +
     '</div></aside></div>';
 

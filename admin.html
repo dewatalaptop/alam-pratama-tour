@@ -119,7 +119,7 @@
   function pesanWa(b, status) {
     const set = settings, url = A.lacakUrl(b.id), nm = set.namaUsaha || 'Alam Pratama Tour';
     const tgl = A.tgl(b.tanggal), sisa = Math.max(0, total(b) - (Number(b.dibayar) || 0));
-    const dp = Number(b.dpDiminta) || Math.round(total(b) * (Number(set.persenDp) || 30) / 100);
+    const dp = Number(b.dpDiminta) || A.dpBawaan(b, total(b), set);
     const rek = (set.bank || set.rekening) ? '\nTransfer ke ' + set.bank + ' ' + set.rekening + ' a.n. ' + set.atasNama : '';
     const T = {
       baru: 'Halo ' + b.nama + ', terima kasih sudah memesan paket ' + b.paketNama + ' di ' + nm + '. Kami ingin memastikan jadwal ' + tgl + ' untuk ' + b.dewasa + ' dewasa' + (b.anak ? ' + ' + b.anak + ' anak' : '') + '. Detail pesanan: ' + url,
@@ -267,21 +267,23 @@
 
   /* ---------------- pengaturan ---------------- */
   function vPengaturan() {
-    const s = Object.assign({ namaUsaha: 'Alam Pratama Tour', wa: '', email: '', alamat: '', jamKerja: '', bank: '', rekening: '', atasNama: '', syarat: '', persenDp: 30 }, settings);
+    const s = Object.assign({ namaUsaha: 'Alam Pratama Tour', wa: '', email: '', alamat: '', jamKerja: '', bank: '', rekening: '', atasNama: '', syarat: '', persenDp: 30, dpPerOrang: 0 }, settings);
     $('konten').innerHTML = '<form id="fset" class="kotak" style="margin-top:14px;max-width:760px"><h2>Profil usaha &amp; pembayaran</h2><div id="gl"></div><div class="grid-form">' +
       '<div class="bidang"><label>Nama usaha</label><input id="s_nama" maxlength="60" value="' + esc(s.namaUsaha) + '"></div><div class="bidang"><label>WhatsApp admin</label><input id="s_wa" maxlength="18" placeholder="08xxxxxxxxxx" value="' + esc(s.wa) + '"></div>' +
       '<div class="bidang"><label>Email</label><input id="s_em" maxlength="80" value="' + esc(s.email) + '"></div><div class="bidang"><label>Jam layanan</label><input id="s_jam" maxlength="80" placeholder="Senin-Sabtu 08.00-17.00" value="' + esc(s.jamKerja) + '"></div>' +
       '<div class="bidang penuh"><label>Alamat kantor</label><input id="s_alm" maxlength="160" value="' + esc(s.alamat) + '"></div>' +
       '<div class="bidang"><label>Bank</label><input id="s_bank" maxlength="30" value="' + esc(s.bank) + '"></div><div class="bidang"><label>Nomor rekening</label><input id="s_rek" maxlength="30" value="' + esc(s.rekening) + '"></div>' +
-      '<div class="bidang"><label>Atas nama</label><input id="s_an" maxlength="60" value="' + esc(s.atasNama) + '"></div><div class="bidang"><label>DP bawaan (%)</label><input id="s_dp" type="number" min="0" max="100" value="' + Number(s.persenDp) + '"></div>' +
+      '<div class="bidang"><label>Atas nama</label><input id="s_an" maxlength="60" value="' + esc(s.atasNama) + '"></div><div class="bidang"><label>DP per orang (Rp, 0 = pakai persen)</label><input id="s_dpo" type="number" min="0" step="1000" value="' + Number(s.dpPerOrang) + '"></div><div class="bidang"><label>DP bawaan (%)</label><input id="s_dp" type="number" min="0" max="100" value="' + Number(s.persenDp) + '"></div>' +
       '<div class="bidang penuh"><label>Syarat &amp; ketentuan (tampil di halaman paket)</label><textarea id="s_syr" maxlength="2000" style="min-height:130px">' + esc(s.syarat) + '</textarea></div></div>' +
       '<button class="tombol" id="simpan">Simpan pengaturan</button></form>';
     $('fset').onsubmit = async (e) => {
       e.preventDefault(); const gl = $('gl'); gl.innerHTML = '';
       const dp = Math.round(Number($('s_dp').value));
+      const dpo = Math.round(Number($('s_dpo').value) || 0);
+      if (!(dpo >= 0 && dpo <= 100000000)) { gl.innerHTML = '<div class="pesan galat">DP per orang tidak valid.</div>'; return; }
       if (!(dp >= 0 && dp <= 100)) { gl.innerHTML = '<div class="pesan galat">DP harus 0 sampai 100 persen.</div>'; return; }
       const data = { namaUsaha: $('s_nama').value.trim() || 'Alam Pratama Tour', wa: $('s_wa').value.trim(), email: $('s_em').value.trim(), alamat: $('s_alm').value.trim(), jamKerja: $('s_jam').value.trim(),
-        bank: $('s_bank').value.trim(), rekening: $('s_rek').value.trim(), atasNama: $('s_an').value.trim(), persenDp: dp, syarat: $('s_syr').value.trim(), updatedAt: FV.serverTimestamp() };
+        bank: $('s_bank').value.trim(), rekening: $('s_rek').value.trim(), atasNama: $('s_an').value.trim(), persenDp: dp, dpPerOrang: dpo, syarat: $('s_syr').value.trim(), updatedAt: FV.serverTimestamp() };
       try { await A.db.collection('settings').doc('umum').set(data, { merge: true }); await audit('pengaturan', { ke: 'diubah' }); A.toast('Pengaturan tersimpan'); }
       catch (er) { gl.innerHTML = '<div class="pesan galat">Gagal menyimpan: ' + esc(er.code || er.message) + '</div>'; }
     };

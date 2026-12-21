@@ -69,6 +69,13 @@
   };
   A.kat = (k) => A.kategori[k] || { nama: 'Wisata', ikon: '🧭', warna: 'linear-gradient(135deg,#0f766e,#34a89b)' };
 
+  // DP bawaan: nominal per orang bila diisi, selain itu persentase dari total. Tidak melebihi total.
+  A.dpBawaan = (b, total, set) => {
+    const per = Number(set.dpPerOrang) || 0;
+    if (per > 0) return Math.min(total, per * ((Number(b.dewasa) || 0) + (Number(b.anak) || 0)));
+    return Math.round(total * (Number(set.persenDp) || 30) / 100);
+  };
+
   A.toast = (teks, galat) => {
     const el = document.createElement('div');
     el.className = 'toast' + (galat ? ' galat' : '');
@@ -80,7 +87,7 @@
   let _set = null;
   A.pengaturan = async () => {
     if (_set) return _set;
-    const dasar = { namaUsaha: 'Alam Pratama Tour', wa: '', email: '', alamat: '', jamKerja: '', bank: '', rekening: '', atasNama: '', syarat: '', persenDp: 30 };
+    const dasar = { namaUsaha: 'Alam Pratama Tour', wa: '', email: '', alamat: '', jamKerja: '', bank: '', rekening: '', atasNama: '', syarat: '', persenDp: 30, dpPerOrang: 0 };
     try {
       const s = await A.db.collection('settings').doc('umum').get();
       _set = Object.assign(dasar, s.exists ? s.data() : {});

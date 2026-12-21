@@ -161,6 +161,12 @@ async function buatUser(email, pw) {
   await adm.click('.tab[data-t=pengaturan]'); await adm.waitForSelector('#fset');
   await adm.fill('#s_dp', '50'); await adm.click('#fset #simpan'); await adm.waitForSelector('.toast');
   cek('pengaturan tersimpan', true);
+  // DP nominal per orang
+  await adm.fill('#s_dpo', '200000'); await adm.click('#fset #simpan'); await adm.waitForTimeout(1500);
+  await pg.goto(BASE + '/paket.html?id=paketA'); await pg.waitForSelector('.catatan-kecil');
+  cek('form menyebut DP per orang', /DP Rp\s?200\.000 per orang/.test(await pg.textContent('body')));
+  const dpUji = await pg.evaluate(() => [APT.dpBawaan({ dewasa: 2, anak: 1 }, 1800000, { dpPerOrang: 200000, persenDp: 30 }), APT.dpBawaan({ dewasa: 1 }, 150000, { dpPerOrang: 200000 }), APT.dpBawaan({ dewasa: 2 }, 1000000, { dpPerOrang: 0, persenDp: 30 })]);
+  cek('hitungan DP: per orang, dibatasi total, atau persen', String(dpUji) === '600000,150000,300000', String(dpUji));
   // tampilan HP
   const hp = await br.newContext({ viewport: { width: 390, height: 800 } });
   await hp.addInitScript(() => { window.APT_EMULATOR = { host: '127.0.0.1', firestorePort: 8089, authPort: 9099 }; });

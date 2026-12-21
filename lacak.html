@@ -65,7 +65,7 @@
   // petunjuk pembayaran
   let bayar = '';
   if (b.status === 'dikonfirmasi' || b.status === 'dp') {
-    const dpMinta = Number(b.dpDiminta) || Math.round(total * (Number(set.persenDp) || 30) / 100);
+    const dpMinta = Number(b.dpDiminta) || A.dpBawaan(b, total, set);
     const rek = (set.bank || set.rekening) ? '<div class="baris-data"><span>Rekening</span><span>' + A.esc(set.bank) + ' ' + A.esc(set.rekening) + '<br><small style="font-weight:600">a.n. ' + A.esc(set.atasNama) + '</small></span></div>' : '<div class="pesan info">Nomor rekening akan dikirim oleh tim kami lewat WhatsApp.</div>';
     bayar = '<div class="kotak"><h2>Pembayaran</h2>' +
       (b.status === 'dikonfirmasi' ? '<div class="baris-data"><span>DP yang perlu dibayar</span><span>' + A.rupiah(dpMinta) + '</span></div>' : '') +
