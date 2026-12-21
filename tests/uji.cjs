@@ -165,6 +165,12 @@ async function buatUser(email, pw) {
   await adm.fill('#s_dpo', '200000'); await adm.click('#fset #simpan'); await adm.waitForTimeout(1500);
   await pg.goto(BASE + '/paket.html?id=paketA'); await pg.waitForSelector('.catatan-kecil');
   cek('form menyebut DP per orang', /DP Rp\s?200\.000 per orang/.test(await pg.textContent('body')));
+  await pg.goto(BASE + '/paket.html?id=paketA'); await pg.waitForSelector('#kirim');
+  await pg.evaluate(() => localStorage.clear());
+  const idBaru = await pg.evaluate(async () => { const r = APT.db.collection('bookings').doc(); await r.set({ paketId: 'paketA', paketNama: 'Paket Uji A', hargaDewasa: 500000, hargaAnak: 300000, tanggal: '2099-03-03', dewasa: 2, anak: 0, nama: 'Citra', wa: '081234567890', estimasiTotal: 1000000, status: 'baru', createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return r.id; });
+  await pg.goto(BASE + '/lacak.html?id=' + idBaru); await pg.waitForSelector('.lencana');
+  const t4 = await pg.textContent('#isi');
+  cek('pesanan baru langsung melihat DP 400.000 + rekening', t4.includes('400.000') && t4.includes('1234567890') && t4.includes('berita transfer'));
   const dpUji = await pg.evaluate(() => [APT.dpBawaan({ dewasa: 2, anak: 1 }, 1800000, { dpPerOrang: 200000, persenDp: 30 }), APT.dpBawaan({ dewasa: 1 }, 150000, { dpPerOrang: 200000 }), APT.dpBawaan({ dewasa: 2 }, 1000000, { dpPerOrang: 0, persenDp: 30 })]);
   cek('hitungan DP: per orang, dibatasi total, atau persen', String(dpUji) === '600000,150000,300000', String(dpUji));
   // tampilan HP

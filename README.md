@@ -11,7 +11,7 @@ Statis (GitHub Pages) + Firebase (Firestore + Auth), tanpa fungsi server. Pola m
 | `lacak.html?id=` | Pelacak status (tautan unik per pesanan) |
 | `admin.html` | Dasbor admin: Pesanan, Kalender, Paket Tour, Pengaturan, Riwayat |
 | `firestore.rules` | Aturan keamanan database (WAJIB diterbitkan) |
-| `tests/uji.cjs` | Uji menyeluruh di emulator (51 pemeriksaan) |
+| `tests/uji.cjs` | Uji menyeluruh di emulator (52 pemeriksaan) |
 
 ## Alur
 Tamu pilih paket -> kirim permintaan (`bookings`, status `baru`) -> admin konfirmasi di dasbor -> tamu pantau di `lacak.html`.

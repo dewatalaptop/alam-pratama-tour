@@ -64,19 +64,21 @@
 
   // petunjuk pembayaran
   let bayar = '';
-  if (b.status === 'dikonfirmasi' || b.status === 'dp') {
+  const bookingSeat = b.status === 'baru' && Number(set.dpPerOrang) > 0; // alur brosur: transfer setelah isi form
+  if (bookingSeat || b.status === 'dikonfirmasi' || b.status === 'dp') {
     const dpMinta = Number(b.dpDiminta) || A.dpBawaan(b, total, set);
     const rek = (set.bank || set.rekening) ? '<div class="baris-data"><span>Rekening</span><span>' + A.esc(set.bank) + ' ' + A.esc(set.rekening) + '<br><small style="font-weight:600">a.n. ' + A.esc(set.atasNama) + '</small></span></div>' : '<div class="pesan info">Nomor rekening akan dikirim oleh tim kami lewat WhatsApp.</div>';
     bayar = '<div class="kotak"><h2>Pembayaran</h2>' +
-      (b.status === 'dikonfirmasi' ? '<div class="baris-data"><span>DP yang perlu dibayar</span><span>' + A.rupiah(dpMinta) + '</span></div>' : '') +
+      (b.status !== 'dp' ? '<div class="baris-data"><span>DP yang perlu dibayar</span><span>' + A.rupiah(dpMinta) + '</span></div>' : '') +
       '<div class="baris-data"><span>Sudah dibayar</span><span>' + A.rupiah(dibayar) + '</span></div>' +
       '<div class="baris-data"><span>Sisa pembayaran</span><span>' + A.rupiah(Math.max(0, total - dibayar)) + '</span></div>' + rek +
-      '<p class="catatan-kecil">Setelah transfer, kirim bukti pembayaran ke WhatsApp kami agar segera dicatat.</p></div>';
+      '<p class="catatan-kecil">Cantumkan nama pemesan pada berita transfer. Setelah transfer, kirim screenshot bukti pendaftaran dan bukti transfer ke WhatsApp kami.</p>' +
+      (set.wa ? '<a class="tombol wa" href="' + A.esc(A.waLink(set.wa, 'Halo ' + (set.namaUsaha || 'Alam Pratama Tour') + ', saya ' + b.nama + ' sudah mendaftar ' + b.paketNama + ' tanggal ' + A.tgl(b.tanggal, true) + '. Berikut bukti transfer DP. ' + url)) + '" target="_blank" rel="noopener">Kirim bukti lewat WhatsApp</a>' : '') + '</div>';
   }
 
   const pesanWa = 'Halo ' + (set.namaUsaha || 'Alam Pratama Tour') + ', saya ' + b.nama + ' ingin menanyakan pesanan paket ' + b.paketNama + ' tanggal ' + A.tgl(b.tanggal, true) + '. Tautan pesanan: ' + url;
   isi.innerHTML =
-    (q.get('baru') === '1' ? '<div class="pesan ok">Permintaan terkirim! Simpan tautan halaman ini untuk memantau statusnya. Tim kami akan menghubungi Anda lewat WhatsApp.</div>' : '') +
+    (q.get('baru') === '1' ? '<div class="pesan ok">Permintaan terkirim! Simpan tautan halaman ini untuk memantau statusnya. ' + (bookingSeat ? 'Silakan transfer DP di bawah untuk booking seat.' : 'Tim kami akan menghubungi Anda lewat WhatsApp.') + '</div>' : '') +
     '<div class="kotak"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap"><h2 style="margin:0">' + A.esc(b.paketNama) + '</h2><span class="lencana ' + A.esc(b.status) + '">' + A.esc(st.label) + '</span></div>' +
     '<p style="margin:10px 0 4px;color:var(--redup)">' + A.esc(st.info) + '</p>' +
     (b.pesanTamu ? '<div class="pesan info" style="margin-top:10px"><b>Pesan dari tim:</b><br>' + A.esc(b.pesanTamu).replace(/\n/g, '<br>') + '</div>' : '') +
