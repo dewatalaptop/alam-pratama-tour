@@ -6,6 +6,7 @@
 <title>Detail Paket - Alam Pratama Tour</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" href="img/logo-bulat.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -46,7 +47,8 @@
   const jadwal = (Array.isArray(p.jadwal) ? p.jadwal : []).filter((d) => d >= mulai).sort();
   const tutup = Array.isArray(p.jadwal) && p.jadwal.length > 0 && jadwal.length === 0; // jadwal ada tapi semua sudah lewat
 
-  const bg = p.foto ? 'background-image:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.2)),url(' + encodeURI(p.foto).replace(/'/g, '%27') + ')' : 'background:' + k.warna;
+  const foto = p.foto || A.sampul(p.kategori);
+  const bg = foto ? 'background-image:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.2)),url(' + encodeURI(foto).replace(/'/g, '%27') + ')' : 'background:' + k.warna;
   const li = (arr, kelas) => (arr && arr.length) ? '<ul class="daftar-cek ' + (kelas || '') + '">' + arr.map((x) => '<li>' + A.esc(x) + '</li>').join('') + '</ul>' : '';
   const itin = (p.itinerary || []).map((h, i) => '<div class="hari"><div class="no">Hari ' + (i + 1) + '</div><div><h3>' + A.esc(h.judul || '') + '</h3><p>' + A.esc(h.isi || '') + '</p></div></div>').join('');
 
@@ -59,7 +61,7 @@
     '<h1 style="margin-top:8px">' + A.esc(p.nama) + (p.contoh ? ' <span class="lencana baru" style="vertical-align:middle">Contoh</span>' : '') + '</h1>' +
     '<div class="fakta"><span>📍 ' + A.esc(p.lokasi || '-') + '</span><span>🕒 ' + A.esc(p.durasi || '-') + '</span><span>👥 maks. ' + maks + ' orang</span><span>' + k.ikon + ' ' + A.esc(k.nama) + '</span></div></div>' +
     '<div class="rincian"><div>' +
-      '<div class="sampul" style="' + bg + ';border-radius:16px;height:230px;margin-bottom:18px">' + (p.foto ? '' : k.ikon) + '</div>' +
+      '<div class="sampul" style="' + bg + ';border-radius:16px;height:230px;margin-bottom:18px">' + '' + '</div>' +
       (p.deskripsi ? '<div class="kotak"><h2>Tentang paket ini</h2><p style="white-space:pre-line">' + A.esc(p.deskripsi) + '</p></div>' : '') +
       (itin ? '<div class="kotak"><h2>Itinerary</h2>' + itin + '</div>' : '') +
       ((p.fasilitas && p.fasilitas.length) ? '<div class="kotak"><h2>Sudah termasuk</h2>' + li(p.fasilitas) + '</div>' : '') +

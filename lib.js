@@ -95,7 +95,9 @@
     return _set;
   };
 
-  A.logoSvg = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#0f766e"/><circle cx="26" cy="13" r="5" fill="#f59e0b"/><path d="M4 30 L15 14 L21 23 L25 18 L36 30 Z" fill="#fff" opacity=".95"/><path d="M4 30 L15 14 L21 23 L13 30 Z" fill="#bfe8e2"/></svg>';
+  A.logoSvg = '<img src="img/logo-bulat.png" alt="Logo Alam Pratama" width="36" height="36">';
+  // Gambar sampul bawaan bila paket belum punya foto.
+  A.sampul = (kategori) => 'img/' + (kategori === 'pantai' ? 'selam' : 'bus') + '.jpg';
   A.kaki = async (el) => {
     const s = await A.pengaturan();
     el.innerHTML = '<div class="wadah"><div class="baris"><div><h4>' + A.esc(s.namaUsaha) + '</h4><div>Biro perjalanan wisata.<br>' + (s.alamat ? A.esc(s.alamat) : '') + '</div></div>' +

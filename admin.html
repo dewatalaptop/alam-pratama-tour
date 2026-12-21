@@ -7,6 +7,7 @@
 <title>Dasbor Admin - Alam Pratama Tour</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" href="img/logo-bulat.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,6 +19,7 @@
 <script src="config.js"></script>
 <script src="lib.js"></script>
 <script src="contoh-paket.js"></script>
+<script src="panduan.js"></script>
 <script>
 (function () {
   const A = window.APT, $ = (id) => document.getElementById(id), esc = A.esc;
@@ -69,14 +71,14 @@
     unsub.push(A.db.collection('settings').doc('umum').onSnapshot((s) => { settings = s.exists ? s.data() : {}; if (tab === 'pengaturan' && !document.activeElement.closest('#fset')) gambar(); }, gagal));
   }
 
-  const TABS = [['pesanan', 'Pesanan'], ['kalender', 'Kalender'], ['paket', 'Paket Tour'], ['pengaturan', 'Pengaturan'], ['riwayat', 'Riwayat']];
+  const TABS = [['pesanan', 'Pesanan'], ['kalender', 'Kalender'], ['paket', 'Paket Tour'], ['pengaturan', 'Pengaturan'], ['riwayat', 'Riwayat'], ['panduan', '❓ Panduan']];
   function gambar() {
     const t = $('tabs'); if (!t) return;
     const baru = bookings.filter((b) => b.status === 'baru').length;
     t.innerHTML = TABS.map(([k, n]) => '<button class="tab' + (k === tab ? ' aktif' : '') + '" data-t="' + k + '">' + n + (k === 'pesanan' && baru ? ' <span class="lencana baru" style="margin-left:4px">' + baru + '</span>' : '') + '</button>').join('');
     // jangan menimpa formulir yang sedang diketik
     if ($('laci') && $('laci').firstChild) return;
-    if (tab === 'pesanan') vPesanan(); else if (tab === 'kalender') vKalender(); else if (tab === 'paket') vPaket(); else if (tab === 'pengaturan') vPengaturan(); else vRiwayat();
+    if (tab === 'pesanan') vPesanan(); else if (tab === 'kalender') vKalender(); else if (tab === 'paket') vPaket(); else if (tab === 'pengaturan') vPengaturan(); else if (tab === 'panduan') vPanduan(); else vRiwayat();
   }
 
   /* ---------------- pesanan ---------------- */
@@ -286,6 +288,17 @@
         bank: $('s_bank').value.trim(), rekening: $('s_rek').value.trim(), atasNama: $('s_an').value.trim(), persenDp: dp, dpPerOrang: dpo, syarat: $('s_syr').value.trim(), updatedAt: FV.serverTimestamp() };
       try { await A.db.collection('settings').doc('umum').set(data, { merge: true }); await audit('pengaturan', { ke: 'diubah' }); A.toast('Pengaturan tersimpan'); }
       catch (er) { gl.innerHTML = '<div class="pesan galat">Gagal menyimpan: ' + esc(er.code || er.message) + '</div>'; }
+    };
+  }
+
+  /* ---------------- panduan ---------------- */
+  function vPanduan() {
+    if ($('konten').querySelector('.pd')) return; // pembaruan data tidak boleh menutup bab yang sedang dibaca
+    $('konten').innerHTML = window.APT_PANDUAN();
+    $('konten').querySelector('.pd').onclick = (e) => {
+      const ke = e.target.closest('[data-ke]'), bab = e.target.closest('[data-bab]');
+      if (ke) { tab = ke.dataset.ke; gambar(); window.scrollTo(0, 0); }
+      if (bab) { const d = $('pd-' + bab.dataset.bab); d.open = true; d.scrollIntoView({ behavior: 'smooth' }); }
     };
   }
 

@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('C:/Users/DELL/Projects/zamrud-play/node_modules/playwright');
 const ROOT = path.join(__dirname, '..'), PROJ = 'demo-apt', FS = 'http://127.0.0.1:8089', AU = 'http://127.0.0.1:9099';
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png' };
 let lulus = 0, gagal = 0;
 const cek = (nama, ok, info) => { if (ok) { lulus++; console.log('  ok   ' + nama); } else { gagal++; console.log('  GAGAL ' + nama + (info ? ' -> ' + info : '')); } };
 
