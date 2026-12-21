@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Admin = akun login yang UID-nya terdaftar di koleksi admins (dibuat manual lewat Console / skrip admin).
+    // Cukup punya akun saja TIDAK membuat seseorang admin, walau pendaftaran email/password terbuka.
+    function isStaf() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;   // halaman admin memeriksa diri sendiri
+      allow list, write: if false;
+    }
+
+    // Profil usaha, rekening, syarat: dibaca publik (tampil di situs), diubah admin.
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isStaf();
+    }
+
+    // Paket tour: publik hanya boleh membaca yang tayang; admin membaca dan menulis semua.
+    match /tour_packages/{id} {
+      allow get: if resource.data.aktif == true || isStaf();
+      allow list: if isStaf() || resource.data.aktif == true;
+      allow write: if isStaf();
+    }
+
+    // Pesanan. Tamu membuat satu dokumen (ID acak) dan membuka lewat tautan berisi ID itu (get).
+    // Daftar pesanan hanya admin. Harga, nama paket, dan jumlah peserta dicocokkan dengan paket di database,
+    // jadi tamu tidak bisa mengarang harga.
+    match /bookings/{id} {
+      allow get: if true;
+      allow list: if isStaf();
+      allow create: if bookingValid(request.resource.data);
+      allow update: if isStaf();
+      allow delete: if false;
+    }
+
+    function bookingValid(d) {
+      let p = get(/databases/$(database)/documents/tour_packages/$(d.paketId)).data;
+      return d.keys().hasOnly(['paketId', 'paketNama', 'hargaDewasa', 'hargaAnak', 'tanggal', 'dewasa', 'anak',
+                               'nama', 'wa', 'email', 'jemput', 'catatan', 'estimasiTotal', 'status', 'createdAt'])
+        && d.keys().hasAll(['paketId', 'paketNama', 'hargaDewasa', 'hargaAnak', 'tanggal', 'dewasa', 'anak',
+                            'nama', 'wa', 'estimasiTotal', 'status', 'createdAt'])
+        && d.status == 'baru'
+        && d.createdAt == request.time
+        && d.paketId is string && d.paketId.size() > 0 && d.paketId.size() < 60
+        && p.aktif == true
+        && d.paketNama == p.nama
+        && d.hargaDewasa == p.harga
+        && d.hargaAnak == p.hargaAnak
+        && d.dewasa is int && d.dewasa >= 1 && d.dewasa <= 50
+        && d.anak is int && d.anak >= 0 && d.anak <= 50
+        && d.dewasa + d.anak <= p.maxPeserta
+        && d.estimasiTotal == d.hargaDewasa * d.dewasa + d.hargaAnak * d.anak
+        && d.tanggal is string && d.tanggal.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
+        && d.nama is string && d.nama.size() >= 2 && d.nama.size() <= 60
+        && d.wa is string && d.wa.matches('^[0-9]{9,15}$')
+        && (!('email' in d) || (d.email is string && d.email.size() <= 80))
+        && (!('jemput' in d) || (d.jemput is string && d.jemput.size() <= 100))
+        && (!('catatan' in d) || (d.catatan is string && d.catatan.size() <= 500));
+    }
+
+    // Catatan internal admin tentang satu pesanan: tamu tidak boleh membaca.
+    match /booking_catatan/{id} {
+      allow read, write: if isStaf();
+    }
+
+    // Riwayat tindakan admin: boleh ditambah dan dibaca admin, tidak boleh diubah atau dihapus.
+    match /audit_log/{id} {
+      allow read, create: if isStaf();
+      allow update, delete: if false;
+    }
+  }
+}

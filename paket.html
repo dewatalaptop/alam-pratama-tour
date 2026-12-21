@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detail Paket - Alam Pratama Tour</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="atas"></div>
+<main class="wadah" id="isi"><div class="pemuat">Memuat paket...</div></main>
+<footer class="kaki" id="kaki"></footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="lib.js"></script>
+<script>
+(async function () {
+  const A = window.APT, $ = (id) => document.getElementById(id);
+  $('atas').innerHTML = A.header('paket');
+  A.kaki($('kaki'));
+  const isi = $('isi');
+  const id = new URLSearchParams(location.search).get('id');
+  if (!A.siap) { isi.innerHTML = A.belumTersambung(); return; }
+  if (!id) { isi.innerHTML = '<div class="kosong">Paket tidak ditemukan. <a href="index.html">Lihat semua paket</a></div>'; return; }
+
+  let p;
+  try {
+    const s = await A.db.collection('tour_packages').doc(id).get();
+    if (!s.exists || s.data().aktif !== true) throw new Error('tidak ada');
+    p = Object.assign({ id: s.id }, s.data());
+  } catch (e) {
+    isi.innerHTML = '<div class="kosong">Paket tidak ditemukan atau sedang tidak tersedia. <a href="index.html">Lihat semua paket</a></div>';
+    return;
+  }
+  document.title = p.nama + ' - Alam Pratama Tour';
+  const set = await A.pengaturan();
+  const k = A.kat(p.kategori);
+  const hargaAnak = Number(p.hargaAnak) || 0;
+  const maks = Number(p.maxPeserta) || 20;
+  const minHari = p.hariMinimal == null ? 3 : Number(p.hariMinimal);
+  const mulai = A.tambahHari(A.hariIni(), minHari);
+  const jadwal = (Array.isArray(p.jadwal) ? p.jadwal : []).filter((d) => d >= mulai).sort();
+  const tutup = Array.isArray(p.jadwal) && p.jadwal.length > 0 && jadwal.length === 0; // jadwal ada tapi semua sudah lewat
+
+  const bg = p.foto ? 'background-image:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.2)),url(' + encodeURI(p.foto).replace(/'/g, '%27') + ')' : 'background:' + k.warna;
+  const li = (arr, kelas) => (arr && arr.length) ? '<ul class="daftar-cek ' + (kelas || '') + '">' + arr.map((x) => '<li>' + A.esc(x) + '</li>').join('') + '</ul>' : '';
+  const itin = (p.itinerary || []).map((h, i) => '<div class="hari"><div class="no">Hari ' + (i + 1) + '</div><div><h3>' + A.esc(h.judul || '') + '</h3><p>' + A.esc(h.isi || '') + '</p></div></div>').join('');
+
+  const pilihTgl = jadwal.length
+    ? '<select id="tgl" required><option value="">Pilih tanggal berangkat</option>' + jadwal.map((d) => '<option value="' + d + '">' + A.esc(A.tgl(d)) + '</option>').join('') + '</select><small>Hanya tanggal keberangkatan yang tersedia.</small>'
+    : '<input type="date" id="tgl" min="' + mulai + '" required><small>Paling cepat ' + A.esc(A.tgl(mulai)) + '. Tanggal final dikonfirmasi oleh tim kami.</small>';
+
+  isi.innerHTML =
+    '<div class="judul-paket"><a href="index.html#paket" style="font-weight:700;text-decoration:none">← Semua paket</a>' +
+    '<h1 style="margin-top:8px">' + A.esc(p.nama) + (p.contoh ? ' <span class="lencana baru" style="vertical-align:middle">Contoh</span>' : '') + '</h1>' +
+    '<div class="fakta"><span>📍 ' + A.esc(p.lokasi || '-') + '</span><span>🕒 ' + A.esc(p.durasi || '-') + '</span><span>👥 maks. ' + maks + ' orang</span><span>' + k.ikon + ' ' + A.esc(k.nama) + '</span></div></div>' +
+    '<div class="rincian"><div>' +
+      '<div class="sampul" style="' + bg + ';border-radius:16px;height:230px;margin-bottom:18px">' + (p.foto ? '' : k.ikon) + '</div>' +
+      (p.deskripsi ? '<div class="kotak"><h2>Tentang paket ini</h2><p style="white-space:pre-line">' + A.esc(p.deskripsi) + '</p></div>' : '') +
+      (itin ? '<div class="kotak"><h2>Itinerary</h2>' + itin + '</div>' : '') +
+      ((p.fasilitas && p.fasilitas.length) ? '<div class="kotak"><h2>Sudah termasuk</h2>' + li(p.fasilitas) + '</div>' : '') +
+      ((p.tidakTermasuk && p.tidakTermasuk.length) ? '<div class="kotak"><h2>Belum termasuk</h2>' + li(p.tidakTermasuk, 'tidak') + '</div>' : '') +
+      (set.syarat ? '<div class="kotak"><h2>Syarat &amp; ketentuan</h2><p style="white-space:pre-line;font-size:.93rem">' + A.esc(set.syarat) + '</p></div>' : '') +
+    '</div>' +
+    '<aside class="sticky"><div class="kotak"><h2>Ajukan pemesanan</h2>' +
+      '<div style="margin-bottom:12px"><span style="color:var(--redup);font-size:.85rem">Harga per orang</span><div style="font-size:1.5rem;font-weight:900;color:var(--hijau-tua)">' + A.rupiah(p.harga) + '</div>' +
+      (hargaAnak ? '<div style="font-size:.86rem;color:var(--redup)">Anak (≤ 11 th): ' + A.rupiah(hargaAnak) + '</div>' : '') + '</div>' +
+      (tutup ? '<div class="pesan info">Semua jadwal paket ini sudah lewat. Hubungi kami untuk jadwal berikutnya.</div>' :
+      '<form id="form" novalidate>' +
+        '<div class="bidang"><label for="tgl">Tanggal berangkat</label>' + pilihTgl + '</div>' +
+        '<div class="dua"><div class="bidang"><label for="dws">Dewasa</label><input type="number" id="dws" min="1" max="' + maks + '" value="2" inputmode="numeric"></div>' +
+        '<div class="bidang"><label for="ank">Anak</label><input type="number" id="ank" min="0" max="' + maks + '" value="0" inputmode="numeric"></div></div>' +
+        '<div class="ringkasan-harga" id="hitung"></div>' +
+        '<div class="bidang"><label for="nama">Nama lengkap</label><input id="nama" maxlength="60" autocomplete="name"></div>' +
+        '<div class="bidang"><label for="wa">Nomor WhatsApp</label><input id="wa" inputmode="tel" placeholder="08xxxxxxxxxx" maxlength="18" autocomplete="tel"></div>' +
+        '<div class="bidang"><label for="email">Email <span style="font-weight:600;color:var(--redup)">(opsional)</span></label><input id="email" type="email" maxlength="80" autocomplete="email"></div>' +
+        '<div class="bidang"><label for="jemput">Kota / titik penjemputan <span style="font-weight:600;color:var(--redup)">(opsional)</span></label><input id="jemput" maxlength="100"></div>' +
+        '<div class="bidang"><label for="cat">Catatan <span style="font-weight:600;color:var(--redup)">(opsional)</span></label><textarea id="cat" maxlength="500" placeholder="Misalnya: ada peserta lansia, alergi makanan, permintaan khusus"></textarea></div>' +
+        '<input class="hp-jebakan" id="web" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+        '<div id="galat"></div>' +
+        '<button class="tombol oranye" style="width:100%" id="kirim" type="submit">Kirim Permintaan</button>' +
+        '<p class="catatan-kecil">Belum ada pembayaran saat ini. Tim kami akan menghubungi Anda lewat WhatsApp untuk konfirmasi' + (set.persenDp ? '; DP umumnya ' + Number(set.persenDp) + '%' : '') + '. Total di atas adalah perkiraan.</p>' +
+      '</form>') +
+    '</div></aside></div>';
+
+  if (tutup) return;
+  const f = $('form');
+  function hitung() {
+    const d = Math.max(0, parseInt($('dws').value, 10) || 0), a = Math.max(0, parseInt($('ank').value, 10) || 0);
+    const total = d * p.harga + a * hargaAnak;
+    $('hitung').innerHTML = '<div class="baris"><span>' + d + ' dewasa × ' + A.rupiah(p.harga) + '</span><span>' + A.rupiah(d * p.harga) + '</span></div>' +
+      (a ? '<div class="baris"><span>' + a + ' anak × ' + A.rupiah(hargaAnak) + '</span><span>' + A.rupiah(a * hargaAnak) + '</span></div>' : '') +
+      '<div class="baris total"><span>Perkiraan total</span><span>' + A.rupiah(total) + '</span></div>';
+    return { d, a, total };
+  }
+  ['dws', 'ank'].forEach((x) => $(x).addEventListener('input', hitung));
+  hitung();
+
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const g = $('galat'); g.innerHTML = '';
+    const salah = (t) => { g.innerHTML = '<div class="pesan galat">' + A.esc(t) + '</div>'; };
+    const { d, a, total } = hitung();
+    const tanggal = $('tgl').value, nama = $('nama').value.trim().replace(/\s+/g, ' '), wa = A.noWa($('wa').value), email = $('email').value.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return salah('Pilih tanggal berangkat.');
+    if (tanggal < mulai) return salah('Tanggal berangkat paling cepat ' + A.tgl(mulai) + '.');
+    if (d < 1) return salah('Minimal 1 peserta dewasa.');
+    if (d + a > maks) return salah('Maksimal ' + maks + ' peserta untuk paket ini.');
+    if (nama.length < 2) return salah('Isi nama lengkap.');
+    if (!/^\d{9,15}$/.test(wa)) return salah('Nomor WhatsApp belum benar. Contoh: 081234567890.');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return salah('Format email belum benar.');
+    if ($('web').value) { location.href = 'index.html'; return; } // jebakan bot
+    const terakhir = Number(localStorage.getItem('apt_kirim') || 0);
+    if (Date.now() - terakhir < 20000) return salah('Mohon tunggu beberapa detik sebelum mengirim lagi.');
+
+    const data = {
+      paketId: p.id, paketNama: p.nama, hargaDewasa: Number(p.harga), hargaAnak: hargaAnak,
+      tanggal: tanggal, dewasa: d, anak: a, nama: nama, wa: wa,
+      estimasiTotal: total, status: 'baru',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    if (email) data.email = email;
+    const j = $('jemput').value.trim(), c = $('cat').value.trim();
+    if (j) data.jemput = j;
+    if (c) data.catatan = c;
+    const tb = $('kirim'); tb.disabled = true; tb.textContent = 'Mengirim...';
+    try {
+      const ref = await A.db.collection('bookings').add(data);
+      localStorage.setItem('apt_kirim', String(Date.now()));
+      location.href = 'lacak.html?id=' + encodeURIComponent(ref.id) + '&baru=1';
+    } catch (err) {
+      console.error(err);
+      salah(err && err.code === 'permission-denied'
+        ? 'Permintaan ditolak. Paket atau harga mungkin baru berubah, muat ulang halaman lalu coba lagi.'
+        : 'Gagal mengirim. Periksa koneksi internet Anda lalu coba lagi.');
+      tb.disabled = false; tb.textContent = 'Kirim Permintaan';
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alam Pratama Tour - Paket Wisata & Tour Travel</title>
+<meta name="description" content="Pesan paket tour dengan mudah: pilih paket, kirim permintaan, dan lacak konfirmasi pesanan Anda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="atas"></div>
+
+<section class="hero">
+  <div class="matahari"></div>
+  <div class="wadah">
+    <h1>Jelajahi Indonesia, <em>tanpa ribet</em> mengatur perjalanan.</h1>
+    <p>Pilih paket tour, kirim permintaan pemesanan dalam hitungan menit, lalu pantau konfirmasinya kapan saja.</p>
+    <div class="aksi">
+      <a class="tombol oranye" href="#paket">Lihat Paket Tour</a>
+      <a class="tombol garis" style="color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)" href="lacak.html">Lacak Pesanan</a>
+    </div>
+    <div class="angka-hero">
+      <div><b>Tanpa bayar di muka</b><span>bayar DP setelah dikonfirmasi</span></div>
+      <div><b>Konfirmasi via WhatsApp</b><span>dibalas oleh tim kami</span></div>
+    </div>
+  </div>
+  <svg class="gunung" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 150 L0 95 L130 40 L230 90 L340 25 L470 100 L560 60 L690 110 L820 35 L950 95 L1060 55 L1200 100 L1200 150 Z" fill="#0b4f4a" opacity=".55"/>
+    <path d="M0 150 L0 120 L150 85 L260 118 L400 70 L520 120 L650 90 L790 125 L930 80 L1060 120 L1200 92 L1200 150 Z" fill="#f5faf9"/>
+  </svg>
+</section>
+
+<section class="bagian" id="paket">
+  <div class="wadah">
+    <h2>Paket Tour</h2>
+    <p class="sub">Pilih paket yang cocok, lalu ajukan pemesanan. Harga per orang.</p>
+    <div class="chip-baris" id="chips"></div>
+    <div id="daftar" class="grid-paket"><div class="pemuat">Memuat paket...</div></div>
+  </div>
+</section>
+
+<section class="bagian" style="padding-top:10px">
+  <div class="wadah">
+    <h2>Kenapa pesan di sini</h2>
+    <p class="sub">Dibuat supaya pemesanan jelas dari awal sampai berangkat.</p>
+    <div class="tiga">
+      <div class="poin"><div class="ikon">🧾</div><h3>Rincian jelas</h3><p>Itinerary, fasilitas, dan yang tidak termasuk ditulis lengkap sebelum Anda memesan.</p></div>
+      <div class="poin"><div class="ikon">📲</div><h3>Konfirmasi lewat WhatsApp</h3><p>Setelah mengirim permintaan, tim kami menghubungi Anda untuk memastikan jadwal.</p></div>
+      <div class="poin"><div class="ikon">🔎</div><h3>Status bisa dilacak</h3><p>Setiap pesanan punya tautan sendiri untuk melihat konfirmasi dan pembayaran.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="bagian" id="cara" style="padding-top:10px">
+  <div class="wadah">
+    <h2>Cara memesan</h2>
+    <p class="sub">Empat langkah, tanpa perlu membuat akun.</p>
+    <ol class="langkah">
+      <li><b>Pilih paket</b><span>Buka paket yang diminati dan cek itinerary-nya.</span></li>
+      <li><b>Isi permintaan</b><span>Tanggal, jumlah peserta, dan nomor WhatsApp.</span></li>
+      <li><b>Tunggu konfirmasi</b><span>Tim kami menghubungi Anda untuk memastikan jadwal.</span></li>
+      <li><b>Bayar DP &amp; berangkat</b><span>Pantau status dan pembayaran lewat tautan pelacak.</span></li>
+    </ol>
+  </div>
+</section>
+
+<footer class="kaki" id="kaki"></footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="lib.js"></script>
+<script>
+(async function () {
+  const A = window.APT;
+  document.getElementById('atas').innerHTML = A.header('paket');
+  A.kaki(document.getElementById('kaki'));
+  const daftar = document.getElementById('daftar');
+  if (!A.siap) { daftar.innerHTML = A.belumTersambung(); return; }
+
+  let semua = [], filter = 'semua';
+  function kartu(p) {
+    const k = A.kat(p.kategori);
+    const bg = p.foto ? 'background-image:linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.18)),url(' + encodeURI(p.foto).replace(/'/g, '%27') + ')' : 'background:' + k.warna;
+    return '<a class="kartu" href="paket.html?id=' + encodeURIComponent(p.id) + '">' +
+      '<div class="sampul" style="' + bg + '">' + (p.foto ? '' : k.ikon) + '<span class="tag">' + A.esc(k.nama) + '</span>' + (p.contoh ? '<span class="tag contoh">Contoh</span>' : '') + '</div>' +
+      '<div class="isi"><h3>' + A.esc(p.nama) + '</h3>' +
+      '<div class="meta"><span>📍 ' + A.esc(p.lokasi || '-') + '</span><span>🕒 ' + A.esc(p.durasi || '-') + '</span></div>' +
+      '<div class="ringkas">' + A.esc(p.ringkas || '') + '</div>' +
+      '<div class="harga"><div><small>mulai dari</small><br><b>' + A.rupiah(p.harga) + '</b></div><small>/ orang</small></div></div></a>';
+  }
+  function gambar() {
+    const list = semua.filter((p) => filter === 'semua' || p.kategori === filter);
+    daftar.innerHTML = list.length ? list.map(kartu).join('') :
+      '<div class="kosong">' + (semua.length ? 'Belum ada paket di kategori ini.' : 'Paket tour akan segera tersedia. Hubungi kami lewat WhatsApp untuk informasi terbaru.') + '</div>';
+    const ada = [...new Set(semua.map((p) => p.kategori).filter(Boolean))];
+    document.getElementById('chips').innerHTML = ada.length > 1
+      ? ['semua'].concat(ada).map((k) => '<button class="chip' + (k === filter ? ' aktif' : '') + '" data-k="' + A.esc(k) + '">' + (k === 'semua' ? 'Semua' : A.esc(A.kat(k).nama)) + '</button>').join('') : '';
+  }
+  document.getElementById('chips').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return; filter = b.dataset.k; gambar();
+  });
+  try {
+    const s = await A.db.collection('tour_packages').where('aktif', '==', true).get();
+    semua = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || String(a.nama).localeCompare(String(b.nama)));
+    gambar();
+  } catch (e) {
+    console.error(e);
+    daftar.innerHTML = '<div class="pesan galat">Gagal memuat paket. Coba muat ulang halaman.</div>';
+  }
+})();
+</script>
+</body>
+</html>

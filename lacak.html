@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lacak Pesanan - Alam Pratama Tour</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="atas"></div>
+<main class="wadah" style="max-width:720px;padding:26px 0 10px" id="isi"><div class="pemuat">Memuat...</div></main>
+<footer class="kaki" id="kaki"></footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="lib.js"></script>
+<script>
+(async function () {
+  const A = window.APT, $ = (id) => document.getElementById(id);
+  $('atas').innerHTML = A.header('lacak');
+  A.kaki($('kaki'));
+  const isi = $('isi');
+  if (!A.siap) { isi.innerHTML = A.belumTersambung(); return; }
+  const q = new URLSearchParams(location.search);
+  let id = (q.get('id') || '').trim();
+
+  function formCari(pesan) {
+    isi.innerHTML = '<div class="kotak"><h2>Lacak pesanan</h2><p style="color:var(--redup);margin-bottom:12px">Buka tautan pelacak yang Anda terima setelah memesan, atau tempel tautan / kode pesanan di sini.</p>' +
+      (pesan ? '<div class="pesan galat">' + A.esc(pesan) + '</div>' : '') +
+      '<div class="bidang"><input id="kode" placeholder="Tempel tautan atau kode pesanan"></div><button class="tombol" id="cari">Cari pesanan</button></div>';
+    $('cari').onclick = () => {
+      let v = $('kode').value.trim(); const m = /[?&]id=([A-Za-z0-9]+)/.exec(v); if (m) v = m[1];
+      if (!/^[A-Za-z0-9]{10,40}$/.test(v)) { formCari('Kode pesanan tidak valid.'); return; }
+      location.href = 'lacak.html?id=' + v;
+    };
+  }
+  if (!id) { formCari(); return; }
+  if (!/^[A-Za-z0-9]{10,40}$/.test(id)) { formCari('Kode pesanan tidak valid.'); return; }
+
+  let b;
+  try {
+    const s = await A.db.collection('bookings').doc(id).get();
+    if (!s.exists) { formCari('Pesanan tidak ditemukan. Periksa kembali tautannya.'); return; }
+    b = s.data();
+  } catch (e) { console.error(e); formCari('Gagal memuat pesanan. Coba lagi sebentar lagi.'); return; }
+  const set = await A.pengaturan();
+  const st = A.STATUS[b.status] || { label: b.status, info: '' };
+  const url = A.lacakUrl(id);
+  const total = Number(b.totalFinal) || Number(b.estimasiTotal) || 0;
+  const dibayar = Number(b.dibayar) || 0;
+
+  // garis waktu
+  let tl = '';
+  if (b.status === 'ditolak' || b.status === 'dibatalkan') {
+    tl = '<ul class="garis-waktu"><li class="selesai">Permintaan diterima</li><li class="sekarang">' + A.esc(st.label) + '</li></ul>';
+  } else {
+    const idx = A.ALUR.indexOf(b.status);
+    tl = '<ul class="garis-waktu">' + A.ALUR.map((k, i) => '<li class="' + (i < idx ? 'selesai' : i === idx ? 'selesai sekarang' : '') + '">' + A.esc(A.STATUS[k].label) + '</li>').join('') + '</ul>';
+  }
+
+  // petunjuk pembayaran
+  let bayar = '';
+  if (b.status === 'dikonfirmasi' || b.status === 'dp') {
+    const dpMinta = Number(b.dpDiminta) || Math.round(total * (Number(set.persenDp) || 30) / 100);
+    const rek = (set.bank || set.rekening) ? '<div class="baris-data"><span>Rekening</span><span>' + A.esc(set.bank) + ' ' + A.esc(set.rekening) + '<br><small style="font-weight:600">a.n. ' + A.esc(set.atasNama) + '</small></span></div>' : '<div class="pesan info">Nomor rekening akan dikirim oleh tim kami lewat WhatsApp.</div>';
+    bayar = '<div class="kotak"><h2>Pembayaran</h2>' +
+      (b.status === 'dikonfirmasi' ? '<div class="baris-data"><span>DP yang perlu dibayar</span><span>' + A.rupiah(dpMinta) + '</span></div>' : '') +
+      '<div class="baris-data"><span>Sudah dibayar</span><span>' + A.rupiah(dibayar) + '</span></div>' +
+      '<div class="baris-data"><span>Sisa pembayaran</span><span>' + A.rupiah(Math.max(0, total - dibayar)) + '</span></div>' + rek +
+      '<p class="catatan-kecil">Setelah transfer, kirim bukti pembayaran ke WhatsApp kami agar segera dicatat.</p></div>';
+  }
+
+  const pesanWa = 'Halo ' + (set.namaUsaha || 'Alam Pratama Tour') + ', saya ' + b.nama + ' ingin menanyakan pesanan paket ' + b.paketNama + ' tanggal ' + A.tgl(b.tanggal, true) + '. Tautan pesanan: ' + url;
+  isi.innerHTML =
+    (q.get('baru') === '1' ? '<div class="pesan ok">Permintaan terkirim! Simpan tautan halaman ini untuk memantau statusnya. Tim kami akan menghubungi Anda lewat WhatsApp.</div>' : '') +
+    '<div class="kotak"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap"><h2 style="margin:0">' + A.esc(b.paketNama) + '</h2><span class="lencana ' + A.esc(b.status) + '">' + A.esc(st.label) + '</span></div>' +
+    '<p style="margin:10px 0 4px;color:var(--redup)">' + A.esc(st.info) + '</p>' +
+    (b.pesanTamu ? '<div class="pesan info" style="margin-top:10px"><b>Pesan dari tim:</b><br>' + A.esc(b.pesanTamu).replace(/\n/g, '<br>') + '</div>' : '') +
+    tl + '</div>' + bayar +
+    '<div class="kotak"><h2>Rincian pesanan</h2>' +
+      '<div class="baris-data"><span>Tanggal berangkat</span><span>' + A.esc(A.tgl(b.tanggal)) + '</span></div>' +
+      '<div class="baris-data"><span>Peserta</span><span>' + (b.dewasa || 0) + ' dewasa' + (b.anak ? ', ' + b.anak + ' anak' : '') + '</span></div>' +
+      '<div class="baris-data"><span>Pemesan</span><span>' + A.esc(b.nama) + '</span></div>' +
+      (b.jemput ? '<div class="baris-data"><span>Penjemputan</span><span>' + A.esc(b.jemput) + '</span></div>' : '') +
+      (b.catatan ? '<div class="baris-data"><span>Catatan</span><span>' + A.esc(b.catatan) + '</span></div>' : '') +
+      '<div class="baris-data"><span>' + (b.totalFinal ? 'Total' : 'Perkiraan total') + '</span><span>' + A.rupiah(total) + '</span></div>' +
+      '<div class="baris-data"><span>Dikirim</span><span>' + A.esc(A.tglWaktu(b.createdAt)) + '</span></div>' +
+    '</div>' +
+    '<div class="kotak"><h2>Tautan pesanan ini</h2><div class="tautan-salin"><input readonly id="tt" value="' + A.esc(url) + '"><button class="tombol kecil" id="salin">Salin</button></div>' +
+    '<p class="catatan-kecil">Siapa pun yang memegang tautan ini dapat melihat pesanan. Jangan dibagikan ke orang yang tidak berkepentingan.</p></div>' +
+    (set.wa ? '<p style="text-align:center;margin:18px 0"><a class="tombol wa" href="' + A.esc(A.waLink(set.wa, pesanWa)) + '" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></p>' : '');
+  const sl = $('salin');
+  if (sl) sl.onclick = async () => { try { await navigator.clipboard.writeText(url); A.toast('Tautan disalin'); } catch (e) { $('tt').select(); A.toast('Pilih lalu salin tautan'); } };
+})();
+</script>
+</body>
+</html>
