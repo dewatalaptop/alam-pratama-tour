@@ -65,6 +65,7 @@ async function seed(col, id, data) {
   await p.goto(BASE + '/index.html'); await p.waitForSelector('.kartu'); await emulatorBanner(); await potret('tamu-kartu', '.kartu');
   await p.goto(BASE + '/paket.html?id=bromo'); await p.waitForSelector('#form'); await emulatorBanner(); await potret('tamu-form', '#pesan');
   await p.goto(BASE + '/lacak.html?id=contohbaru00001'); await p.waitForSelector('.lencana'); await emulatorBanner();
-  await potret('tamu-bayar', '.kotak:has(h2:text-is("Pembayaran"))');
+  await potret('tamu-bayar', '.kotak:has(h2:text-is("Transfer DP"))');
+  await potret('tamu-tiket', '.tiket');
   await br.close(); srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });

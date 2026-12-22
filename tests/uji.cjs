@@ -136,6 +136,16 @@ async function buatUser(email, pw) {
   cek('tamu melihat rekening', t2.includes('BANK UJI') && t2.includes('1234567890'));
   cek('tamu melihat pesan tim', t2.includes('Kumpul pukul 05.00'));
   cek('catatan internal TIDAK terlihat tamu', !t2.includes('Catatan rahasia'));
+  // e-tiket: invoice, kalender, syarat
+  cek('e-tiket memuat kode dan status bayar', (await pg.textContent('.tiket')).includes('AP-') && (await pg.textContent('.cap')).includes('BELUM'));
+  const [inv] = await Promise.all([pg.waitForEvent('download'), pg.click('#invoice')]);
+  await inv.saveAs(path.join(require('os').tmpdir(), 'apt-invoice.png'));
+  cek('invoice terunduh sebagai gambar', inv.suggestedFilename().endsWith('.png') && fs.statSync(path.join(require('os').tmpdir(), 'apt-invoice.png')).size > 20000);
+  const [ics] = await Promise.all([pg.waitForEvent('download'), pg.click('#kalender')]);
+  const fIcs = path.join(require('os').tmpdir(), 'apt-acara.ics'); await ics.saveAs(fIcs);
+  cek('berkas kalender berisi tanggal berangkat', fs.readFileSync(fIcs, 'utf8').includes('DTSTART;VALUE=DATE:20990615'));
+  await pg.click('#buka-syarat'); cek('syarat bisa dibuka dari tiket', await pg.isVisible('#syarat')); await pg.click('#tutup-syarat');
+  await pg.screenshot({ path: path.join(require('os').tmpdir(), 'apt-tiket.png'), fullPage: true });
   // pembayaran
   await adm.click('.pesanan'); await adm.waitForSelector('#st');
   cek('catatan internal tersimpan & terbaca admin', (await adm.inputValue('#ci')) === 'Catatan rahasia');

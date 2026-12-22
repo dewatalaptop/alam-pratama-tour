@@ -80,7 +80,7 @@
       '<p>Mencatat siapa mengubah apa dan kapan. Berguna bila ada selisih pembayaran.</p>' + gbr('riwayat', 'Riwayat perubahan') + buka('riwayat', 'Buka Riwayat')],
 
     ['tamu', '10. Yang dilihat tamu',
-      '<p>Pahami ini supaya mudah memandu tamu lewat WhatsApp.</p>' + gbr('tamu-kartu', 'Tamu memilih paket') + gbr('tamu-form', 'Tamu mendaftar dalam tiga langkah') + gbr('tamu-bayar', 'Setelah terkirim: DP dan rekening') +
+      '<p>Pahami ini supaya mudah memandu tamu lewat WhatsApp.</p>' + gbr('tamu-kartu', 'Tamu memilih paket') + gbr('tamu-form', 'Tamu mendaftar dalam tiga langkah') + gbr('tamu-bayar', 'Setelah terkirim: rekening DP') + gbr('tamu-tiket', 'E-tiket tamu, bisa diunduh sebagai invoice') +
       '<p>Tamu tidak perlu akun. Setiap pesanan punya tautan sendiri. Kalau tamu kehilangan tautannya, buka pesanannya, tekan <b>Lihat sebagai tamu</b>, lalu kirim alamat halaman itu.</p>'],
 
     ['soal', 'Bila ada kendala',

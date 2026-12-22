@@ -70,33 +70,111 @@
   if (bookingSeat || b.status === 'dikonfirmasi' || b.status === 'dp') {
     const dpMinta = Number(b.dpDiminta) || A.dpBawaan(b, total, set);
     const rek = (set.bank || set.rekening) ? '<div class="baris-data"><span>Rekening</span><span>' + A.esc(set.bank) + ' ' + A.esc(set.rekening) + '<br><small style="font-weight:600">a.n. ' + A.esc(set.atasNama) + '</small></span></div><div class="salin-baris"><button class="tombol garis kecil" data-salin="' + A.esc(set.rekening) + '">Salin nomor rekening</button>' + (b.status !== 'dp' ? '<button class="tombol garis kecil" data-salin="' + Math.max(0, dpMinta - dibayar) + '">Salin nominal DP</button>' : '') + '</div>' : '<div class="pesan info">Nomor rekening akan dikirim oleh tim kami lewat WhatsApp.</div>';
-    bayar = '<div class="kotak"><h2>Pembayaran</h2>' +
+    bayar = '<div class="kotak"><h2>' + (b.status === 'dp' ? 'Pelunasan' : 'Transfer DP') + '</h2>' +
       (b.status !== 'dp' ? '<div class="baris-data"><span>DP yang perlu dibayar</span><span>' + A.rupiah(dpMinta) + '</span></div>' : '') +
-      '<div class="baris-data"><span>Sudah dibayar</span><span>' + A.rupiah(dibayar) + '</span></div>' +
-      '<div class="baris-data"><span>Sisa pembayaran</span><span>' + A.rupiah(Math.max(0, total - dibayar)) + '</span></div>' + rek +
+      rek +
       '<p class="catatan-kecil">Cantumkan nama pemesan pada berita transfer. Setelah transfer, kirim screenshot bukti pendaftaran dan bukti transfer ke WhatsApp kami.</p>' +
       (set.wa ? '<a class="tombol wa" href="' + A.esc(A.waLink(set.wa, 'Halo ' + (set.namaUsaha || 'Alam Pratama Tour') + ', saya ' + b.nama + ' sudah mendaftar ' + b.paketNama + ' tanggal ' + A.tgl(b.tanggal, true) + '. Berikut bukti transfer DP. ' + url)) + '" target="_blank" rel="noopener">Kirim bukti lewat WhatsApp</a>' : '') + '</div>';
   }
 
   const pesanWa = 'Halo ' + (set.namaUsaha || 'Alam Pratama Tour') + ', saya ' + b.nama + ' ingin menanyakan pesanan paket ' + b.paketNama + ' tanggal ' + A.tgl(b.tanggal, true) + '. Tautan pesanan: ' + url;
+  // foto destinasi; paket yang sudah disembunyikan tidak bisa dibaca tamu, cukup pakai nama
+  let paket = { id: b.paketId, nama: b.paketNama };
+  try { const ps = await A.db.collection('tour_packages').doc(b.paketId).get(); if (ps.exists) paket = Object.assign({ id: ps.id }, ps.data()); } catch (e) { /* tanpa data paket */ }
+  const g = A.sampul(paket);
+  const bg = "background-image:url('" + encodeURI(g.url).replace(/'/g, '%27') + "')";
+
+  const kode = 'AP-' + id.slice(0, 6).toUpperCase();
+  const batal = b.status === 'ditolak' || b.status === 'dibatalkan';
+  const terjadwal = ['dikonfirmasi', 'dp', 'lunas'].includes(b.status);
+  const hariLagi = Math.round((Date.parse(b.tanggal) - Date.parse(A.hariIni())) / 864e5);
+  const hitungMundur = batal || b.status === 'selesai' || hariLagi < 0 ? '' : hariLagi === 0 ? 'Berangkat hari ini. Selamat jalan!' : hariLagi === 1 ? 'Berangkat besok' : hariLagi + ' hari lagi menuju keberangkatan';
+  const sisa = Math.max(0, total - dibayar);
+  const statusBayar = batal ? { teks: st.label, kelas: 'batal' } : total > 0 && sisa === 0 ? { teks: 'LUNAS', kelas: 'lunas' } : dibayar > 0 ? { teks: 'DP DIBAYAR', kelas: 'dp' } : { teks: 'BELUM DIBAYAR', kelas: 'belum' };
+  const peserta = (b.dewasa || 0) + ' dewasa' + (b.anak ? ', ' + b.anak + ' anak' : '');
+  const sel = (label, nilai) => '<div class="sel"><small>' + label + '</small><strong>' + A.esc(nilai) + '</strong></div>';
+  const baris = (label, nilai) => '<div class="baris-data"><span>' + label + '</span><span>' + A.esc(nilai) + '</span></div>';
+
   isi.innerHTML =
     (q.get('baru') === '1' ? '<div class="pesan ok">Permintaan terkirim! Simpan tautan halaman ini untuk memantau statusnya. ' + (bookingSeat ? 'Silakan transfer DP di bawah untuk booking seat.' : 'Tim kami akan menghubungi Anda lewat WhatsApp.') + '</div>' : '') +
-    '<div class="kotak"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap"><h2 style="margin:0">' + A.esc(b.paketNama) + '</h2><span class="lencana ' + A.esc(b.status) + '">' + A.esc(st.label) + '</span></div>' +
-    '<p style="margin:10px 0 4px;color:var(--redup)">' + A.esc(st.info) + '</p>' +
-    (b.pesanTamu ? '<div class="pesan info" style="margin-top:10px"><b>Pesan dari tim:</b><br>' + A.esc(b.pesanTamu).replace(/\n/g, '<br>') + '</div>' : '') +
-    tl + '</div>' + bayar +
-    '<div class="kotak"><h2>Rincian pesanan</h2>' +
-      '<div class="baris-data"><span>Tanggal berangkat</span><span>' + A.esc(A.tgl(b.tanggal)) + '</span></div>' +
-      '<div class="baris-data"><span>Peserta</span><span>' + (b.dewasa || 0) + ' dewasa' + (b.anak ? ', ' + b.anak + ' anak' : '') + '</span></div>' +
-      '<div class="baris-data"><span>Pemesan</span><span>' + A.esc(b.nama) + '</span></div>' +
-      (b.jemput ? '<div class="baris-data"><span>Penjemputan</span><span>' + A.esc(b.jemput) + '</span></div>' : '') +
-      (b.catatan ? '<div class="baris-data"><span>Catatan</span><span>' + A.esc(b.catatan) + '</span></div>' : '') +
-      '<div class="baris-data"><span>' + (b.totalFinal ? 'Total' : 'Perkiraan total') + '</span><span>' + A.rupiah(total) + '</span></div>' +
-      '<div class="baris-data"><span>Dikirim</span><span>' + A.esc(A.tglWaktu(b.createdAt)) + '</span></div>' +
-    '</div>' +
+    '<article class="tiket">' +
+      '<header class="tiket-foto" style="' + bg + '"><div><span class="lencana ' + A.esc(b.status) + '">' + A.esc(st.label) + '</span><h1>' + A.esc(b.paketNama) + '</h1></div></header>' +
+      '<div class="tiket-isi"><small class="label">Atas nama</small><p class="tiket-nama">' + A.esc(b.nama) + '</p>' +
+        (hitungMundur ? '<p class="mundur">' + A.esc(hitungMundur) + '</p>' : '') +
+        '<div class="tiket-grid">' + sel('Tanggal berangkat', A.tgl(b.tanggal)) + sel('Peserta', peserta) + sel('Penjemputan', b.jemput || 'Belum diisi') + sel('Kode pesanan', kode) + '</div></div>' +
+      '<div class="sobek" aria-hidden="true"></div>' +
+      '<div class="tiket-isi">' +
+        baris(b.totalFinal ? 'Total' : 'Perkiraan total', A.rupiah(total)) + baris('Sudah dibayar', A.rupiah(dibayar)) + baris('Sisa pembayaran', A.rupiah(sisa)) +
+        '<div class="cap ' + statusBayar.kelas + '">' + A.esc(statusBayar.teks) + '</div>' +
+        '<div class="tiket-aksi"><button class="tombol garis kecil" id="invoice">⬇️ Unduh invoice</button>' +
+          (terjadwal && hariLagi >= 0 ? '<button class="tombol garis kecil" id="kalender">🗓️ Simpan ke kalender</button>' : '') +
+          (set.syarat ? '<button class="tombol garis kecil" id="buka-syarat">📋 Syarat trip</button>' : '') +
+          (set.wa ? '<a class="tombol wa kecil" href="' + A.esc(A.waLink(set.wa, pesanWa)) + '" target="_blank" rel="noopener">💬 Hubungi kami</a>' : '') + '</div>' +
+      '</div>' +
+    '</article>' +
+    (A.kredit(g) ? '<p class="kredit-foto">' + A.esc(A.kredit(g)) + '</p>' : '') +
+    (b.pesanTamu ? '<div class="pesan info" style="margin-top:14px"><strong>Pesan dari tim:</strong><br>' + A.esc(b.pesanTamu).replace(/\n/g, '<br>') + '</div>' : '') +
+    bayar +
+    '<div class="kotak"><h2>Status pesanan</h2><p style="margin-bottom:10px;color:var(--redup)">' + A.esc(st.info) + '</p>' + tl + '</div>' +
+    '<div class="kotak"><h2>Rincian pendaftaran</h2>' + baris('WhatsApp', b.wa) + (b.email ? baris('Email', b.email) : '') + (b.catatan ? baris('Catatan', b.catatan) : '') + baris('Dikirim', A.tglWaktu(b.createdAt)) + '</div>' +
     '<div class="kotak"><h2>Tautan pesanan ini</h2><div class="tautan-salin"><input readonly id="tt" value="' + A.esc(url) + '"><button class="tombol kecil" id="salin">Salin</button></div>' +
     '<p class="catatan-kecil">Siapa pun yang memegang tautan ini dapat melihat pesanan. Jangan dibagikan ke orang yang tidak berkepentingan.</p></div>' +
-    (set.wa ? '<p style="text-align:center;margin:18px 0"><a class="tombol wa" href="' + A.esc(A.waLink(set.wa, pesanWa)) + '" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></p>' : '');
+    (set.syarat ? '<dialog class="syarat" id="syarat"><h2>Syarat &amp; ketentuan</h2><p>' + A.esc(set.syarat) + '</p><button class="tombol" id="tutup-syarat">Tutup</button></dialog>' : '');
+
+  if ($('buka-syarat')) { $('buka-syarat').onclick = () => $('syarat').showModal(); $('tutup-syarat').onclick = () => $('syarat').close(); }
+
+  const unduh = (blob, nama) => {
+    const u = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = u; a.download = nama; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+  };
+  if ($('kalender')) $('kalender').onclick = () => {
+    const teks = (t) => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const ymd = (d) => d.replace(/-/g, '');
+    const isiIcs = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Alam Pratama Tour//Pesanan//ID', 'BEGIN:VEVENT', 'UID:' + id + '@alam-pratama-tour',
+      'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'DTSTART;VALUE=DATE:' + ymd(b.tanggal), 'DTEND;VALUE=DATE:' + ymd(A.tambahHari(b.tanggal, 1)),
+      'SUMMARY:' + teks('Berangkat: ' + b.paketNama), 'DESCRIPTION:' + teks('Kode ' + kode + '. Detail: ' + url),
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + teks('Besok berangkat ' + b.paketNama), 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
+    unduh(new Blob([isiIcs], { type: 'text/calendar;charset=utf-8' }), 'alam-pratama-' + kode + '.ics');
+  };
+
+  // invoice digambar di kanvas supaya jadi gambar yang mudah disimpan dan dikirim dari HP
+  $('invoice').onclick = async () => {
+    const W = 1000, kanvas = document.createElement('canvas'), x = kanvas.getContext('2d');
+    const huruf = (ukuran, tebal) => (tebal || 600) + ' ' + ukuran + 'px Nunito, sans-serif';
+    try { await Promise.all([600, 800, 900].map((w) => document.fonts.load(w + ' 30px Nunito'))); } catch (e) { /* pakai huruf bawaan */ }
+    const logo = new Image(); logo.src = 'img/logo-bulat.png';
+    try { await logo.decode(); } catch (e) { /* tanpa logo */ }
+    const orang = [['Dewasa', b.dewasa || 0, b.hargaDewasa], ['Anak', b.anak || 0, b.hargaAnak]].filter((r) => r[1] > 0);
+    const selisih = total - (Number(b.estimasiTotal) || 0);
+    kanvas.width = W; kanvas.height = 1140 + (b.jemput ? 52 : 0) + orang.length * 56 + (selisih ? 56 : 0);
+    const H = kanvas.height, tulis = (t, px, py, o) => { o = o || {}; x.font = huruf(o.ukuran || 28, o.tebal); x.fillStyle = o.warna || '#172042'; x.textAlign = o.rata || 'left'; x.fillText(t, px, py, o.maks); };
+    const garis = (py) => { x.strokeStyle = '#dce2f0'; x.lineWidth = 2; x.beginPath(); x.moveTo(60, py); x.lineTo(W - 60, py); x.stroke(); };
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#14246b'; x.fillRect(0, 0, W, 190);
+    if (logo.naturalWidth) x.drawImage(logo, 60, 45, 100, 100);
+    tulis(set.namaUsaha || 'Alam Pratama Tour', 185, 92, { ukuran: 40, tebal: 900, warna: '#fff', maks: 520 });
+    tulis('Biro perjalanan wisata' + (set.wa ? ' · WA ' + set.wa : ''), 185, 132, { ukuran: 24, warna: '#d5ddf5', maks: 520 });
+    tulis('INVOICE', W - 60, 92, { ukuran: 40, tebal: 900, warna: '#fff', rata: 'right' });
+    tulis(kode, W - 60, 132, { ukuran: 26, warna: '#d5ddf5', rata: 'right' });
+    let y = 260;
+    const pasangan = (label, nilai) => { tulis(label, 60, y, { warna: '#5a6385' }); tulis(nilai, W - 60, y, { tebal: 800, rata: 'right', maks: 600 }); y += 52; };
+    pasangan('Atas nama', b.nama); pasangan('Paket', b.paketNama); pasangan('Tanggal berangkat', A.tgl(b.tanggal)); pasangan('Peserta', peserta);
+    if (b.jemput) pasangan('Penjemputan', b.jemput);
+    pasangan('Tanggal cetak', A.tgl(A.hariIni()));
+    garis(y - 20); y += 36;
+    orang.forEach((r) => { pasangan(r[0] + ' ' + r[1] + ' × ' + A.rupiah(r[2]), A.rupiah(r[1] * r[2])); y += 4; });
+    if (selisih) { pasangan(selisih < 0 ? 'Potongan' : 'Tambahan', (selisih < 0 ? '- ' : '') + A.rupiah(Math.abs(selisih))); y += 4; }
+    garis(y - 20); y += 36;
+    tulis(b.totalFinal ? 'Total' : 'Perkiraan total', 60, y, { ukuran: 34, tebal: 900 }); tulis(A.rupiah(total), W - 60, y, { ukuran: 34, tebal: 900, rata: 'right' }); y += 60;
+    pasangan('Sudah dibayar', A.rupiah(dibayar)); pasangan('Sisa pembayaran', A.rupiah(sisa));
+    const warna = { lunas: '#15803d', dp: '#1f4fb8', belum: '#c2410c', batal: '#c2410c' }[statusBayar.kelas];
+    y += 16; x.strokeStyle = warna; x.lineWidth = 5; x.strokeRect(60, y, W - 120, 92);
+    tulis(statusBayar.teks, W / 2, y + 60, { ukuran: 40, tebal: 900, warna: warna, rata: 'center', maks: W - 160 }); y += 150;
+    if (set.rekening && !batal && sisa > 0) { tulis('Transfer ke ' + set.bank + ' ' + set.rekening, 60, y, { tebal: 900 }); tulis('a.n. ' + set.atasNama, 60, y + 38, { warna: '#5a6385' }); }
+    tulis('Pembayaran dicatat oleh tim kami. Harga dan jadwal mengikuti konfirmasi.', W / 2, H - 40, { ukuran: 22, warna: '#5a6385', rata: 'center' });
+    kanvas.toBlob((blob) => { if (!blob) { A.toast('Gagal membuat invoice', true); return; } unduh(blob, 'invoice-alam-pratama-' + kode + '.png'); A.toast('Invoice diunduh'); }, 'image/png');
+  };
+
   isi.querySelectorAll('[data-salin]').forEach((t) => { t.onclick = () => A.salin(t.dataset.salin, 'Disalin: ' + t.dataset.salin); });
   const sl = $('salin');
   if (sl) sl.onclick = async () => { try { await navigator.clipboard.writeText(url); A.toast('Tautan disalin'); } catch (e) { $('tt').select(); A.toast('Pilih lalu salin tautan'); } };
