@@ -184,7 +184,17 @@ async function buatUser(email, pw) {
   const idBaru = await pg.evaluate(async () => { const r = APT.db.collection('bookings').doc(); await r.set({ paketId: 'paketA', paketNama: 'Paket Uji A', hargaDewasa: 500000, hargaAnak: 300000, tanggal: '2099-03-03', dewasa: 2, anak: 0, nama: 'Citra', wa: '081234567890', estimasiTotal: 1000000, status: 'baru', createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return r.id; });
   await pg.goto(BASE + '/lacak.html?id=' + idBaru); await pg.waitForSelector('.lencana');
   const t4 = await pg.textContent('#isi');
-  cek('pesanan baru langsung melihat DP 400.000 + rekening', t4.includes('400.000') && t4.includes('1234567890') && t4.includes('berita transfer'));
+  cek('pesanan baru BELUM melihat rekening', !t4.includes('BANK UJI') && !(await pg.$('[data-salin]')) && t4.includes('jangan transfer dulu'));
+  // admin: cek kursi lalu minta DP
+  await adm.evaluate(() => { window.__wa = null; window.open = () => ({ set opener(v) {}, location: { set href(v) { window.__wa = v; } }, close() {} }); });
+  await adm.click('.tab[data-t=pesanan]'); await adm.fill('#cari', 'Citra'); await adm.click('.pesanan'); await adm.waitForSelector('#slot');
+  cek('slot menampilkan jumlah orang & DP bawaan', (await adm.textContent('#slot')).includes('2 orang') && (await adm.inputValue('#dpq')) === '400000');
+  await adm.click('#minta-dp'); await adm.waitForFunction(() => window.__wa);
+  const pesanDp = decodeURIComponent(await adm.evaluate(() => window.__wa));
+  cek('WhatsApp berisi DP dan rekening', pesanDp.includes('400.000') && pesanDp.includes('1234567890') && pesanDp.includes('TERSEDIA'));
+  await pg.reload(); await pg.waitForSelector('.lencana');
+  const t5 = await pg.textContent('#isi');
+  cek('setelah disetujui tamu melihat rekening', t5.includes('1234567890') && t5.includes('400.000'));
   await pg.goto(BASE + '/index.html'); await pg.waitForSelector('.agenda-baris');
   cek('agenda menampilkan jadwal yang masih buka', (await pg.$$('.agenda-baris')).length >= 2);
   await pg.click('.agenda-baris[href*="paketC"]'); await pg.waitForSelector('#form');

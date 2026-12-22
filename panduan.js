@@ -8,18 +8,19 @@
   const BAB = [
     ['alur', 'Alur singkat dari awal sampai selesai',
       '<ol class="pd-alur">' +
-      '<li><b>Tamu</b> memilih paket di situs, mengisi form, lalu melihat nomor rekening.</li>' +
-      '<li><b>Tamu</b> transfer DP dan mengirim bukti ke WhatsApp.</li>' +
-      '<li><b>Admin</b> membuka pesanan, mengecek mutasi bank dan sisa kursi.</li>' +
-      '<li><b>Admin</b> mengisi <em>Sudah dibayar</em>, memilih status <em>DP diterima</em>, lalu <em>Simpan</em>.</li>' +
-      '<li><b>Admin</b> menekan <em>WhatsApp tamu</em> untuk mengirim kabar.</li>' +
+      '<li><b>Tamu</b> mendaftar di situs. Rekening <b>belum</b> ditampilkan.</li>' +
+      '<li><b>Admin</b> membuka pesanan dan mengecek sisa kursi.</li>' +
+      '<li><b>Admin</b> menekan <em>Kursi ada, minta DP</em>. WhatsApp terbuka berisi nominal DP dan rekening, tinggal kirim.</li>' +
+      '<li><b>Tamu</b> transfer dan mengirim bukti.</li>' +
+      '<li><b>Admin</b> cek mutasi bank, isi <em>Sudah dibayar</em>, pilih <em>DP diterima</em>, <em>Simpan</em>, lalu kabari.</li>' +
       '<li>Paling lambat H-7: tamu melunasi, admin ubah status ke <em>Lunas</em>.</li>' +
       '<li>Sepulang trip: ubah status ke <em>Selesai</em>.</li></ol>' +
-      '<div class="pesan info">Penting: situs <b>tidak</b> mengecek rekening dan <b>tidak</b> menghitung sisa kursi. Keduanya dicek oleh admin.</div>'],
+      '<div class="pesan info">Situs <b>tidak</b> mengecek rekening. Sisa kursi hanya dihitung bila kuota diisi di Paket Tour, dan pendaftar lewat chat tidak ikut terhitung.</div>'],
 
     ['harian', 'Rutinitas harian (5 menit)',
       '<ul class="daftar-cek">' +
       '<li>Buka tab Pesanan. Angka di samping nama tab adalah pesanan baru yang belum diproses.</li>' +
+      '<li>Pesanan baru: cek kursi, lalu minta DP.</li>' +
       '<li>Cocokkan bukti transfer di WhatsApp dengan mutasi BCA.</li>' +
       '<li>Lihat filter <em>Menunggu DP</em> dan ingatkan tamu yang belum transfer.</li>' +
       '<li>Buka tab Kalender untuk melihat siapa yang berangkat minggu ini dan siapa yang belum lunas.</li></ul>' +
@@ -37,7 +38,8 @@
 
     ['proses', '3. Memproses pesanan',
       '<p>Panel di kanan menampilkan data tamu.</p>' + gbr('detail', 'Data tamu di panel pesanan') +
-      '<p>Di bawahnya ada bagian untuk memproses:</p>' + gbr('proses', 'Status, pembayaran, pesan, dan catatan') +
+      '<p><b>Langkah pertama: cek kursi, lalu minta DP.</b> Nominal DP terisi otomatis dan boleh diubah. Kalau penuh, tekan <em>Kursi penuh</em>.</p>' + gbr('mintadp', 'Cek kursi lalu minta DP') +
+      '<p><b>Langkah kedua, setelah bukti transfer masuk:</b></p>' + gbr('proses', 'Status, pembayaran, pesan, dan catatan') +
       '<ul class="daftar-cek"><li><b>Status</b>: tahap pesanan saat ini.</li>' +
       '<li><b>Total final</b>: isi hanya bila harga berbeda dari perkiraan, misalnya ada diskon atau tambahan.</li>' +
       '<li><b>DP diminta</b>: kosongkan untuk memakai DP standar per orang.</li>' +
@@ -53,7 +55,7 @@
 
     ['status', '5. Arti setiap status',
       '<div class="tabel-bungkus"><table class="tabel"><thead><tr><th>Status</th><th>Kapan dipakai</th></tr></thead><tbody>' +
-      [['baru', 'Menunggu konfirmasi', 'Otomatis saat tamu mengirim form.'], ['dikonfirmasi', 'Dikonfirmasi', 'Kursi tersedia tetapi DP belum masuk.'], ['dp', 'DP diterima', 'DP sudah masuk di rekening.'],
+      [['baru', 'Menunggu konfirmasi', 'Otomatis saat tamu mengirim form.'], ['dikonfirmasi', 'Dikonfirmasi', 'Kursi tersedia, permintaan DP sudah dikirim, uang belum masuk.'], ['dp', 'DP diterima', 'DP sudah masuk di rekening.'],
         ['lunas', 'Lunas', 'Semua pembayaran sudah masuk.'], ['selesai', 'Selesai', 'Trip sudah dijalankan.'], ['ditolak', 'Tidak dapat diproses', 'Kuota penuh atau trip tidak jalan. Bila tamu sudah transfer, atur pengembaliannya.'], ['dibatalkan', 'Dibatalkan', 'Tamu batal. Sesuai ketentuan, DP hangus atau tamu mencari pengganti.']]
         .map((r) => '<tr><td><span class="lencana ' + r[0] + '">' + r[1] + '</span></td><td>' + r[2] + '</td></tr>').join('') + '</tbody></table></div>'],
 
@@ -68,7 +70,7 @@
       '<ul class="daftar-cek"><li><b>Jadwal berangkat</b> ditulis tahun-bulan-tanggal, contoh <code>2027-01-09</code>. Beberapa tanggal dipisah koma.</li>' +
       '<li><b>Foto sampul</b> berupa alamat gambar yang diawali <code>https://</code>. Kalau kosong, dipakai gambar bawaan sesuai nama destinasi (foto Bromo, Bali, Ijen, dan lainnya).</li>' +
       '<li><b>Itinerary</b>: satu hari per baris, contoh <code>Hari pertama | Penjemputan dan perjalanan</code>.</li>' +
-      '<li><b>Maks. peserta</b> membatasi satu pesanan, bukan total satu keberangkatan.</li></ul>' +
+      '<li><b>Maks. peserta per pesanan</b> membatasi satu pendaftaran.</li><li><b>Kuota kursi per keberangkatan</b> dipakai untuk menghitung sisa kursi saat meminta DP.</li></ul>' +
       '<div class="pesan galat">Jangan mengosongkan jadwal pada paket open trip yang tayang. Kalau kosong, tamu bebas memilih tanggal apa saja. Bila semua tanggal sudah lewat, form pemesanan tertutup sampai tanggal baru diisi.</div>' +
       '<p><b>Setiap ganti bulan:</b> buka tiap paket, ganti jadwal dan harga sesuai brosur baru, lalu sembunyikan paket yang tidak jalan.</p>' + buka('paket', 'Buka Paket Tour')],
 
@@ -80,7 +82,7 @@
       '<p>Mencatat siapa mengubah apa dan kapan. Berguna bila ada selisih pembayaran.</p>' + gbr('riwayat', 'Riwayat perubahan') + buka('riwayat', 'Buka Riwayat')],
 
     ['tamu', '10. Yang dilihat tamu',
-      '<p>Pahami ini supaya mudah memandu tamu lewat WhatsApp.</p>' + gbr('tamu-kartu', 'Tamu memilih paket') + gbr('tamu-form', 'Tamu mendaftar dalam tiga langkah') + gbr('tamu-bayar', 'Setelah terkirim: rekening DP') + gbr('tamu-tiket', 'E-tiket tamu, bisa diunduh sebagai invoice') +
+      '<p>Pahami ini supaya mudah memandu tamu lewat WhatsApp.</p>' + gbr('tamu-kartu', 'Tamu memilih paket') + gbr('tamu-form', 'Tamu mendaftar dalam tiga langkah') + gbr('tamu-bayar', 'Setelah admin meminta DP: rekening tampil') + gbr('tamu-tiket', 'E-tiket tamu, bisa diunduh sebagai invoice') +
       '<p>Tamu tidak perlu akun. Setiap pesanan punya tautan sendiri. Kalau tamu kehilangan tautannya, buka pesanannya, tekan <b>Lihat sebagai tamu</b>, lalu kirim alamat halaman itu.</p>'],
 
     ['soal', 'Bila ada kendala',

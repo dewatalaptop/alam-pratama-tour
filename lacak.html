@@ -66,8 +66,8 @@
 
   // petunjuk pembayaran
   let bayar = '';
-  const bookingSeat = b.status === 'baru' && Number(set.dpPerOrang) > 0; // alur brosur: transfer setelah isi form
-  if (bookingSeat || b.status === 'dikonfirmasi' || b.status === 'dp') {
+  // rekening baru tampil setelah admin memastikan kursi tersedia dan meminta DP
+  if (b.status === 'dikonfirmasi' || b.status === 'dp') {
     const dpMinta = Number(b.dpDiminta) || A.dpBawaan(b, total, set);
     const rek = (set.bank || set.rekening) ? '<div class="baris-data"><span>Rekening</span><span>' + A.esc(set.bank) + ' ' + A.esc(set.rekening) + '<br><small style="font-weight:600">a.n. ' + A.esc(set.atasNama) + '</small></span></div><div class="salin-baris"><button class="tombol garis kecil" data-salin="' + A.esc(set.rekening) + '">Salin nomor rekening</button>' + (b.status !== 'dp' ? '<button class="tombol garis kecil" data-salin="' + Math.max(0, dpMinta - dibayar) + '">Salin nominal DP</button>' : '') + '</div>' : '<div class="pesan info">Nomor rekening akan dikirim oleh tim kami lewat WhatsApp.</div>';
     bayar = '<div class="kotak"><h2>' + (b.status === 'dp' ? 'Pelunasan' : 'Transfer DP') + '</h2>' +
@@ -96,7 +96,7 @@
   const baris = (label, nilai) => '<div class="baris-data"><span>' + label + '</span><span>' + A.esc(nilai) + '</span></div>';
 
   isi.innerHTML =
-    (q.get('baru') === '1' ? '<div class="pesan ok">Permintaan terkirim! Simpan tautan halaman ini untuk memantau statusnya. ' + (bookingSeat ? 'Silakan transfer DP di bawah untuk booking seat.' : 'Tim kami akan menghubungi Anda lewat WhatsApp.') + '</div>' : '') +
+    (q.get('baru') === '1' ? '<div class="pesan ok">Permintaan terkirim! Simpan tautan halaman ini untuk memantau statusnya. Admin akan mengecek kursi, lalu mengirim permintaan DP lewat WhatsApp. Belum perlu transfer.</div>' : '') +
     '<article class="tiket">' +
       '<header class="tiket-foto" style="' + bg + '"><div><span class="lencana ' + A.esc(b.status) + '">' + A.esc(st.label) + '</span><h1>' + A.esc(b.paketNama) + '</h1></div></header>' +
       '<div class="tiket-isi"><small class="label">Atas nama</small><p class="tiket-nama">' + A.esc(b.nama) + '</p>' +

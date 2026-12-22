@@ -125,7 +125,7 @@
     const rek = (set.bank || set.rekening) ? '\nTransfer ke ' + set.bank + ' ' + set.rekening + ' a.n. ' + set.atasNama : '';
     const T = {
       baru: 'Halo ' + b.nama + ', terima kasih sudah memesan paket ' + b.paketNama + ' di ' + nm + '. Kami ingin memastikan jadwal ' + tgl + ' untuk ' + b.dewasa + ' dewasa' + (b.anak ? ' + ' + b.anak + ' anak' : '') + '. Detail pesanan: ' + url,
-      dikonfirmasi: 'Halo ' + b.nama + ', pesanan ' + b.paketNama + ' tanggal ' + tgl + ' sudah KAMI KONFIRMASI. Mohon bayar DP ' + A.rupiah(dp) + ' agar tempat terkunci.' + rek + '\nSetelah transfer, kirim bukti ke chat ini. Status: ' + url,
+      dikonfirmasi: 'Halo ' + b.nama + ', kursi untuk ' + b.paketNama + ' tanggal ' + tgl + ' (' + ((Number(b.dewasa) || 0) + (Number(b.anak) || 0)) + ' orang) TERSEDIA ✅\nTotal: ' + A.rupiah(total(b)) + '\nMohon transfer DP *' + A.rupiah(dp) + '* agar tempat terkunci.' + rek + '\nCantumkan nama pemesan di berita transfer, lalu kirim buktinya ke chat ini.\nTiket & status: ' + url,
       dp: 'Halo ' + b.nama + ', DP untuk ' + b.paketNama + ' sudah kami terima. Sisa pembayaran ' + A.rupiah(sisa) + ' dilunasi sebelum keberangkatan (' + tgl + '). Status: ' + url,
       lunas: 'Halo ' + b.nama + ', pembayaran ' + b.paketNama + ' sudah LUNAS. Sampai jumpa pada ' + tgl + '! Detail: ' + url,
       selesai: 'Halo ' + b.nama + ', terima kasih sudah berwisata bersama ' + nm + '. Kami tunggu perjalanan berikutnya!',
@@ -140,6 +140,23 @@
     let cat = '';
     try { const c = await A.db.collection('booking_catatan').doc(id).get(); cat = c.exists ? (c.data().teks || '') : ''; } catch (e) { /* catatan internal opsional */ }
     const opsi = Object.keys(A.STATUS).map((k) => '<option value="' + k + '"' + (k === b.status ? ' selected' : '') + '>' + esc(A.STATUS[k].label) + '</option>').join('');
+    // kursi terpakai pada keberangkatan yang sama (yang sudah disetujui / membayar)
+    const orang = (x) => (Number(x.dewasa) || 0) + (Number(x.anak) || 0);
+    const seTrip = bookings.filter((x) => x.id !== id && x.paketId === b.paketId && x.tanggal === b.tanggal);
+    const terisi = seTrip.filter((x) => ['dikonfirmasi', 'dp', 'lunas'].includes(x.status)).reduce((n, x) => n + orang(x), 0);
+    const antre = seTrip.filter((x) => x.status === 'baru').reduce((n, x) => n + orang(x), 0);
+    const kuota = Number((packages.find((p) => p.id === b.paketId) || {}).kuota) || 0;
+    const lewat = kuota > 0 && terisi + orang(b) > kuota;
+    const slot = (b.status === 'baru' || b.status === 'dikonfirmasi') ? '<div class="kotak slot" id="slot"><h2>Cek kursi, lalu minta DP</h2>' +
+      '<div class="baris-data"><span>Sudah disetujui di tanggal ini</span><span>' + terisi + ' orang</span></div>' +
+      (antre ? '<div class="baris-data"><span>Pendaftar lain belum diproses</span><span>' + antre + ' orang</span></div>' : '') +
+      '<div class="baris-data"><span>Permintaan ini</span><span>' + orang(b) + ' orang</span></div>' +
+      (kuota ? '<div class="baris-data"><span>Kuota kursi</span><span>' + kuota + ' (sisa ' + Math.max(0, kuota - terisi) + ')</span></div>' : '<p class="catatan-kecil">Kuota belum diisi di Paket Tour, jadi cek sisa kursi secara manual.</p>') +
+      (lewat ? '<div class="pesan galat">Melebihi kuota. Pastikan dulu masih ada kursi.</div>' : '') +
+      '<div class="bidang" style="margin-top:10px"><label for="dpq">DP yang diminta (Rp)</label><input id="dpq" type="number" min="0" inputmode="numeric" value="' + (Number(b.dpDiminta) || A.dpBawaan(b, total(b), settings)) + '"></div>' +
+      '<div class="aksi-status"><button class="tombol wa" id="minta-dp">✅ ' + (b.status === 'baru' ? 'Kursi ada, minta DP' : 'Kirim ulang permintaan DP') + '</button>' +
+      (b.status === 'baru' ? '<button class="tombol garis" id="penuh">Kursi penuh</button>' : '') + '</div></div>' : '';
+
     laci('<h2><span>' + esc(b.nama) + '</span><button class="tutup" id="x" aria-label="Tutup">✕</button></h2>' +
       '<p style="color:var(--redup);margin-bottom:12px">' + esc(b.paketNama) + '</p>' +
       '<div class="kotak"><div class="baris-data"><span>Berangkat</span><span>' + esc(A.tgl(b.tanggal)) + '</span></div>' +
@@ -150,6 +167,7 @@
       (b.catatan ? '<div class="baris-data"><span>Catatan tamu</span><span>' + esc(b.catatan) + '</span></div>' : '') +
       '<div class="baris-data"><span>Perkiraan (saat pesan)</span><span>' + A.rupiah(b.estimasiTotal) + '</span></div>' +
       '<div class="baris-data"><span>Masuk</span><span>' + esc(A.tglWaktu(b.createdAt)) + '</span></div></div>' +
+      slot +
       '<div class="kotak"><h2>Proses pesanan</h2><div id="gl"></div>' +
       '<div class="bidang"><label for="st">Status</label><select id="st">' + opsi + '</select></div>' +
       '<div class="grid-form"><div class="bidang"><label for="tf">Total final (Rp)</label><input id="tf" type="number" min="0" inputmode="numeric" value="' + (Number(b.totalFinal) || '') + '" placeholder="' + (Number(b.estimasiTotal) || 0) + '"><small>Kosong = pakai perkiraan.</small></div>' +
@@ -161,6 +179,29 @@
     const updWa = () => { $('wa').href = A.waLink(b.wa, pesanWa(Object.assign({}, b, { dibayar: +$('dbr').value || 0, totalFinal: +$('tf').value || 0, dpDiminta: +$('dpm').value || 0 }), $('st').value)); };
     ['st', 'tf', 'dpm', 'dbr'].forEach((x) => $(x).addEventListener('input', updWa)); updWa();
     $('x').onclick = tutupLaci;
+    // seperti Dolan Sawah: setujui lalu WhatsApp langsung terbuka berisi nominal DP dan rekening
+    const setujui = async (ke, dpMinta, tombol) => {
+      const tab = window.open('about:blank', '_blank'); // dibuka saat klik supaya tidak diblokir
+      tombol.disabled = true;
+      try {
+        const upd = { status: ke, updatedAt: FV.serverTimestamp() };
+        if (ke === 'dikonfirmasi') upd.dpDiminta = dpMinta;
+        const batch = A.db.batch();
+        batch.update(A.db.collection('bookings').doc(id), upd);
+        batch.set(A.db.collection('audit_log').doc(), { at: FV.serverTimestamp(), oleh: user.email, aksi: 'pesanan', bookingId: id, nama: b.nama, dari: b.status, ke: ke, dibayar: Number(b.dibayar) || 0 });
+        await batch.commit();
+        const url = A.waLink(b.wa, pesanWa(Object.assign({}, b, { dpDiminta: dpMinta }), ke));
+        if (tab) { tab.opener = null; tab.location.href = url; } else A.toast('Tersimpan. Buka lagi pesanan lalu tekan WhatsApp tamu.', true);
+        if (tab) A.toast(ke === 'dikonfirmasi' ? 'Disetujui. Kirim pesannya di WhatsApp.' : 'Ditandai penuh. Kirim kabarnya di WhatsApp.');
+        tutupLaci();
+      } catch (e) { console.error(e); if (tab) tab.close(); A.toast('Gagal menyimpan: ' + (e.code || e.message), true); tombol.disabled = false; }
+    };
+    if ($('minta-dp')) $('minta-dp').onclick = () => {
+      const n = Math.round(Number($('dpq').value));
+      if (!(n > 0 && n <= total(b))) { A.toast('Nominal DP harus lebih dari 0 dan tidak melebihi total.', true); return; }
+      setujui('dikonfirmasi', n, $('minta-dp'));
+    };
+    if ($('penuh')) $('penuh').onclick = () => setujui('ditolak', 0, $('penuh'));
     $('simpan').onclick = async () => {
       const gl = $('gl'); gl.innerHTML = '';
       const num = (v) => { const n = Math.round(Number(v)); return v === '' ? 0 : n; };
@@ -225,7 +266,8 @@
     laci('<h2><span>' + (baru ? 'Paket baru' : 'Ubah paket') + '</span><button class="tutup" id="x" aria-label="Tutup">✕</button></h2><form id="fp" novalidate class="kotak" style="margin-top:12px"><div id="gl"></div>' +
       '<div class="grid-form"><div class="bidang penuh"><label>Nama paket</label><input id="f_nama" maxlength="80" value="' + esc(p.nama || '') + '"></div>' +
       '<div class="bidang"><label>Kategori</label><select id="f_kat">' + kat + '</select></div><div class="bidang"><label>Lokasi</label><input id="f_lok" maxlength="60" value="' + esc(p.lokasi || '') + '"></div>' +
-      '<div class="bidang"><label>Durasi</label><input id="f_dur" maxlength="30" placeholder="3 Hari 2 Malam" value="' + esc(p.durasi || '') + '"></div><div class="bidang"><label>Maks. peserta</label><input id="f_max" type="number" min="1" max="50" value="' + (p.maxPeserta || 20) + '"></div>' +
+      '<div class="bidang"><label>Durasi</label><input id="f_dur" maxlength="30" placeholder="3 Hari 2 Malam" value="' + esc(p.durasi || '') + '"></div><div class="bidang"><label>Maks. peserta per pesanan</label><input id="f_max" type="number" min="1" max="50" value="' + (p.maxPeserta || 20) + '"></div>' +
+      '<div class="bidang penuh"><label>Kuota kursi per keberangkatan (0 = tidak dihitung)</label><input id="f_kuo" type="number" min="0" max="500" value="' + (Number(p.kuota) || 0) + '"></div>' +
       '<div class="bidang"><label>Harga dewasa (Rp)</label><input id="f_hrg" type="number" min="0" value="' + (p.harga || '') + '"></div><div class="bidang"><label>Harga anak (Rp)</label><input id="f_ank" type="number" min="0" value="' + (p.hargaAnak || 0) + '"></div>' +
       '<div class="bidang"><label>Pesan minimal H-</label><input id="f_hm" type="number" min="0" max="60" value="' + (p.hariMinimal == null ? 3 : p.hariMinimal) + '"></div><div class="bidang"><label>Urutan tampil</label><input id="f_urt" type="number" value="' + (p.urutan || 0) + '"></div>' +
       '<div class="bidang penuh"><label>Foto sampul (alamat gambar, opsional)</label><input id="f_foto" maxlength="400" placeholder="https://..." value="' + esc(p.foto || '') + '"></div>' +
@@ -250,7 +292,7 @@
       const buruk = jadwal.find((d) => !/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(Date.parse(d)));
       if (buruk) return salah('Tanggal jadwal tidak valid: ' + buruk);
       const itinerary = baris($('f_itn').value).map((l) => { const i = l.indexOf('|'); return i < 0 ? { judul: l, isi: '' } : { judul: l.slice(0, i).trim(), isi: l.slice(i + 1).trim() }; });
-      const data = { nama, kategori: $('f_kat').value, lokasi: $('f_lok').value.trim(), durasi: $('f_dur').value.trim(), maxPeserta: mx, harga, hargaAnak: anak,
+      const data = { nama, kategori: $('f_kat').value, lokasi: $('f_lok').value.trim(), durasi: $('f_dur').value.trim(), maxPeserta: mx, kuota: Math.max(0, Math.round(Number($('f_kuo').value) || 0)), harga, hargaAnak: anak,
         hariMinimal: Math.round(Number($('f_hm').value) || 0), urutan: Math.round(Number($('f_urt').value) || 0), foto: $('f_foto').value.trim(), ringkas: $('f_rng').value.trim(), deskripsi: $('f_des').value.trim(),
         itinerary, fasilitas: baris($('f_fas').value), tidakTermasuk: baris($('f_tdk').value), jadwal, aktif: $('f_akt').checked, contoh: false, updatedAt: FV.serverTimestamp() };
       if (data.foto && !/^https:\/\//i.test(data.foto)) return salah('Alamat foto harus diawali https://');

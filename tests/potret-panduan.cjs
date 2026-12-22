@@ -28,7 +28,7 @@ async function seed(col, id, data) {
   const paket = [['bromo', 'Open Trip Bromo', 'alam', 'Bromo, Jawa Timur', 375000, T1], ['ijen', 'Kawah Ijen + Kawah Wurung', 'alam', 'Banyuwangi', 350000, T1], ['menjangan', 'Pulau Menjangan + Pulau Tabuhan', 'pantai', 'Banyuwangi', 550000, T2]];
   let i = 0;
   for (const [id, nama, kategori, lokasi, harga, tgl] of paket) await seed('tour_packages', id, Object.assign({}, dasar, { nama, kategori, lokasi, harga, hargaAnak: harga, urutan: ++i, ringkas: 'Open trip ' + nama.replace('Open Trip ', '') + '.', jadwal: [tgl] }));
-  const pesan = [['contohbaru00001', 'Budi (contoh)', 'bromo', 'Open Trip Bromo', 375000, T1, 2, 'baru', 0], ['contohdp0000002', 'Sari (contoh)', 'ijen', 'Kawah Ijen + Kawah Wurung', 350000, T1, 3, 'dp', 600000], ['contohlunas0003', 'Rina (contoh)', 'menjangan', 'Pulau Menjangan + Pulau Tabuhan', 550000, T2, 1, 'lunas', 550000]];
+  const pesan = [['contohbaru00001', 'Budi (contoh)', 'bromo', 'Open Trip Bromo', 375000, T1, 2, 'baru', 0], ['contohdp0000002', 'Sari (contoh)', 'ijen', 'Kawah Ijen + Kawah Wurung', 350000, T1, 3, 'dp', 600000], ['contohsetuju004', 'Dewi (contoh)', 'bromo', 'Open Trip Bromo', 375000, T1, 2, 'dikonfirmasi', 0], ['contohlunas0003', 'Rina (contoh)', 'menjangan', 'Pulau Menjangan + Pulau Tabuhan', 550000, T2, 1, 'lunas', 550000]];
   i = 0;
   for (const [id, nama, paketId, paketNama, harga, tanggal, dewasa, status, dibayar] of pesan) await seed('bookings', id, { paketId, paketNama, hargaDewasa: harga, hargaAnak: harga, tanggal, dewasa, anak: 0, nama, wa: '081200000000', jemput: 'Jombang', estimasiTotal: harga * dewasa, status, dibayar, createdAt: new Date(Date.now() - ++i * 36e5) });
   await seed('audit_log', 'a1', { at: new Date(Date.now() - 72e5), oleh: 'admin@contoh.test', aksi: 'pesanan', nama: 'Sari (contoh)', dari: 'baru', ke: 'dp', dibayar: 600000 });
@@ -51,8 +51,9 @@ async function seed(col, id, data) {
   await potong('ringkasan', '#tabs', '.daftar-pesanan');
   await p.click('.pesanan[data-id=contohbaru00001]'); await p.waitForSelector('#st'); await p.waitForTimeout(500);
   await potret('detail', '.laci .kotak >> nth=0');
+  await potret('mintadp', '#slot');
   await p.selectOption('#st', 'dp'); await p.fill('#dbr', '400000'); await p.fill('#pt', 'Kumpul pukul 21.00 di Alun-alun Jombang.'); await p.fill('#ci', 'Bukti transfer sudah dicek.');
-  await potret('proses', '.laci .kotak >> nth=1');
+  await potret('proses', '.laci .kotak >> nth=2');
   await potret('tombol', '.aksi-status');
   await p.click('#x');
   await tab('kalender'); await p.fill('#bln', T1.slice(0, 7)); await p.waitForSelector('.kal-tanggal'); await potong('kalender', '.alat', '.kal-tanggal');
@@ -64,7 +65,7 @@ async function seed(col, id, data) {
   await p.setViewportSize({ width: 420, height: 1400 });
   await p.goto(BASE + '/index.html'); await p.waitForSelector('.kartu'); await emulatorBanner(); await potret('tamu-kartu', '.kartu');
   await p.goto(BASE + '/paket.html?id=bromo'); await p.waitForSelector('#form'); await emulatorBanner(); await potret('tamu-form', '#pesan');
-  await p.goto(BASE + '/lacak.html?id=contohbaru00001'); await p.waitForSelector('.lencana'); await emulatorBanner();
+  await p.goto(BASE + '/lacak.html?id=contohsetuju004'); await p.waitForSelector('.lencana'); await emulatorBanner();
   await potret('tamu-bayar', '.kotak:has(h2:text-is("Transfer DP"))');
   await potret('tamu-tiket', '.tiket');
   await br.close(); srv.close();

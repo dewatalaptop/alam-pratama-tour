@@ -38,8 +38,8 @@
 
   // Status pesanan: urutan alur normal + dua status akhir (ditolak, dibatalkan).
   A.STATUS = {
-    baru:        { label: 'Menunggu konfirmasi', singkat: 'Baru',        info: 'Permintaan Anda sudah kami terima. Tim kami akan menghubungi lewat WhatsApp untuk memastikan jadwal dan ketersediaan.' },
-    dikonfirmasi:{ label: 'Dikonfirmasi',        singkat: 'Dikonfirmasi', info: 'Jadwal dikonfirmasi. Silakan bayar uang muka (DP) sesuai petunjuk di bawah agar tempat Anda terkunci.' },
+    baru:        { label: 'Menunggu konfirmasi', singkat: 'Baru',        info: 'Pendaftaran sudah kami terima. Admin sedang mengecek ketersediaan kursi, lalu mengirim permintaan DP lewat WhatsApp. Mohon jangan transfer dulu.' },
+    dikonfirmasi:{ label: 'Dikonfirmasi',        singkat: 'Dikonfirmasi', info: 'Kursi tersedia. Silakan transfer DP sesuai petunjuk di bawah agar tempat Anda terkunci.' },
     dp:          { label: 'DP diterima',         singkat: 'DP masuk',     info: 'DP sudah kami terima. Pelunasan dilakukan sebelum hari keberangkatan.' },
     lunas:       { label: 'Lunas',               singkat: 'Lunas',        info: 'Pembayaran lunas. Sampai jumpa di hari keberangkatan!' },
     selesai:     { label: 'Selesai',             singkat: 'Selesai',      info: 'Perjalanan selesai. Terima kasih sudah berwisata bersama kami.' },

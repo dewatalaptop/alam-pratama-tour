@@ -366,3 +366,5 @@ dialog.syarat { border: 0; border-radius: 20px; padding: 22px; width: min(520px,
 dialog.syarat::backdrop { background: rgba(10,16,48,.6); }
 dialog.syarat h2 { font-size: 1.15rem; font-weight: 900; color: var(--hijau-tua); margin-bottom: 10px; }
 dialog.syarat p { white-space: pre-line; font-size: .94rem; margin-bottom: 16px; }
+
+.kotak.slot { border: 2px solid #1da851; }
