@@ -74,7 +74,7 @@
       (b.status !== 'dp' ? '<div class="baris-data"><span>DP yang perlu dibayar</span><span>' + A.rupiah(dpMinta) + '</span></div>' : '') +
       rek +
       '<p class="catatan-kecil">Cantumkan nama pemesan pada berita transfer. Setelah transfer, kirim screenshot bukti pendaftaran dan bukti transfer ke WhatsApp kami.</p>' +
-      (set.wa ? '<a class="tombol wa" href="' + A.esc(A.waLink(set.wa, 'Halo ' + (set.namaUsaha || 'Alam Pratama Tour') + ', saya ' + b.nama + ' sudah mendaftar ' + b.paketNama + ' tanggal ' + A.tgl(b.tanggal, true) + '. Berikut bukti transfer DP. ' + url)) + '" target="_blank" rel="noopener">Kirim bukti lewat WhatsApp</a>' : '') + '</div>';
+      (set.wa ? '<a class="tombol wa" href="' + A.esc(A.waLink(set.wa, 'Halo ' + (set.namaUsaha || 'Alam Pratama Tour') + ', saya ' + b.nama + ' sudah mendaftar ' + b.paketNama + ' tanggal ' + A.tgl(b.tanggal, true) + '. Berikut bukti transfer ' + (b.status === 'dp' ? 'pelunasan' : 'DP') + '. ' + url)) + '" target="_blank" rel="noopener">Kirim bukti lewat WhatsApp</a>' : '') + '</div>';
   }
 
   const pesanWa = 'Halo ' + (set.namaUsaha || 'Alam Pratama Tour') + ', saya ' + b.nama + ' ingin menanyakan pesanan paket ' + b.paketNama + ' tanggal ' + A.tgl(b.tanggal, true) + '. Tautan pesanan: ' + url;
@@ -170,7 +170,7 @@
     const warna = { lunas: '#15803d', dp: '#1f4fb8', belum: '#c2410c', batal: '#c2410c' }[statusBayar.kelas];
     y += 16; x.strokeStyle = warna; x.lineWidth = 5; x.strokeRect(60, y, W - 120, 92);
     tulis(statusBayar.teks, W / 2, y + 60, { ukuran: 40, tebal: 900, warna: warna, rata: 'center', maks: W - 160 }); y += 150;
-    if (set.rekening && !batal && sisa > 0) { tulis('Transfer ke ' + set.bank + ' ' + set.rekening, 60, y, { tebal: 900 }); tulis('a.n. ' + set.atasNama, 60, y + 38, { warna: '#5a6385' }); }
+    if (set.rekening && (b.status === 'dikonfirmasi' || b.status === 'dp') && sisa > 0) { /* rekening hanya setelah admin menyetujui */ tulis('Transfer ke ' + set.bank + ' ' + set.rekening, 60, y, { tebal: 900 }); tulis('a.n. ' + set.atasNama, 60, y + 38, { warna: '#5a6385' }); }
     tulis('Pembayaran dicatat oleh tim kami. Harga dan jadwal mengikuti konfirmasi.', W / 2, H - 40, { ukuran: 22, warna: '#5a6385', rata: 'center' });
     kanvas.toBlob((blob) => { if (!blob) { A.toast('Gagal membuat invoice', true); return; } unduh(blob, 'invoice-alam-pratama-' + kode + '.png'); A.toast('Invoice diunduh'); }, 'image/png');
   };

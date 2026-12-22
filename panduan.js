@@ -59,7 +59,7 @@
         ['DP masuk', 'Perlu ditagih pelunasannya.'], ['Lunas', 'Siap berangkat.'], ['Selesai', 'Sudah berangkat dan pulang.'], ['Ditolak/Batal', 'Tidak jadi.'], ['Semua', 'Seluruh pesanan.']]) +
       h('Mencari pesanan') +
       p('Kolom cari mencocokkan nama, nomor WhatsApp, atau paket.') +
-      awas('Pencarian hanya di filter yang sedang dipilih. Pilih <b>Semua</b> dulu. Nomor tersimpan dengan awalan 62, jadi ketik tanpa angka 0 di depan, misalnya <code>8123456</code>.') +
+      awas('Pencarian hanya di filter yang sedang dipilih. Untuk mencari di semua pesanan, pilih <b>Semua</b> dulu.') +
       p('Di daftar, <b>2D 1A</b> artinya 2 dewasa dan 1 anak. Ketuk satu pesanan untuk membukanya. Panel ditutup dengan ✕ atau mengetuk area gelap di luarnya.')],
 
     ['minta', 'Langkah 1: cek kursi lalu minta DP',
@@ -91,6 +91,9 @@
         ['Transfer sisa Rp 350.000', 'Sudah dibayar <b>750000</b>, bukan 350000<br>Lunas', 'LUNAS']]) +
       urut(['Isi <b>Sudah dibayar</b>.', 'Pilih <b>Status</b> yang sesuai.', 'Tekan <b>Simpan</b>.', 'Buka lagi pesanan itu, tekan <b>WhatsApp tamu</b>, lalu kirim.']) +
       awas('Cap LUNAS di tiket dan invoice dihitung dari angka <b>Sudah dibayar</b>, bukan dari status. Status Lunas dengan angka yang belum penuh akan tampil salah di tamu.') +
+      h('Sistem menolak isian yang tidak cocok') +
+      cek(['Lunas padahal uang belum penuh.', 'DP diterima atau Lunas dengan Sudah dibayar kosong.', 'Uang sudah dicatat tetapi status masih Baru atau Dikonfirmasi.', 'Mengurangi angka uang, atau kelebihan bayar, akan ditanyakan dulu.']) +
+      info('Kalau dua admin membuka pesanan yang sama, yang menyimpan belakangan diminta memeriksa ulang, supaya catatan uang tidak saling menimpa.') +
       info('Salah ketik? Ganti angkanya lalu Simpan lagi. Setiap penyimpanan tercatat di Riwayat.')],
 
     ['harga', 'Harga khusus: diskon atau biaya tambahan',
@@ -131,6 +134,9 @@
 
     ['kalender', 'Kalender keberangkatan',
       p('Pilih bulan. Pesanan dikelompokkan per tanggal beserta jumlah peserta. Ketuk nama untuk membuka pesanannya.') + gbr('kalender', 'Kalender keberangkatan') +
+      h('Daftar peserta untuk pemandu atau sopir') +
+      p('Di tiap tanggal ada <b>Salin daftar peserta</b> (tinggal tempel di WhatsApp) dan <b>Unduh (Excel)</b>. Isinya nama, nomor, jumlah orang, titik jemput, status, sisa bayar, dan catatan tamu, dikelompokkan per paket.') +
+      awas('Daftar ini berisi nomor tamu. Kirim hanya ke kru yang bertugas.') +
       cek(['Jumlah peserta <b>termasuk pesanan baru</b> yang belum membayar. Lihat label di tiap nama.', 'Pesanan Selesai, Ditolak, dan Dibatalkan tidak ditampilkan.', 'Pendaftar yang tidak lewat situs tidak ikut terhitung.']) +
       buka('kalender', 'Buka Kalender')],
 
@@ -141,7 +147,7 @@
       tabel(['Isian', 'Penjelasan'], [
         ['Nama paket', 'Minimal 3 huruf.'], ['Kategori, lokasi, durasi', 'Tampil di kartu paket.'],
         ['Maks. peserta per pesanan', 'Batas orang dalam satu pendaftaran.'], ['Kuota kursi per keberangkatan', 'Jumlah kursi tiap tanggal. 0 = tidak dihitung.'],
-        ['Harga dewasa / anak', 'Angka saja, tanpa titik.'], ['Pesan minimal H-', 'Berapa hari paling lambat sebelum berangkat tamu boleh mendaftar.'],
+        ['Harga dewasa / anak', 'Ketik angkanya saja, titik ribuan muncul sendiri.'], ['Pesan minimal H-', 'Berapa hari paling lambat sebelum berangkat tamu boleh mendaftar.'],
         ['Urutan tampil', 'Angka kecil tampil lebih dulu.'], ['Foto sampul', 'Alamat gambar diawali <code>https://</code>. Kosong = gambar bawaan sesuai destinasi.'],
         ['Ringkasan, deskripsi', 'Penjelasan paket.'], ['Itinerary', 'Satu hari per baris: <code>Hari pertama | Penjemputan dan perjalanan</code>.'],
         ['Sudah / belum termasuk', 'Satu butir per baris.'], ['Jadwal berangkat', 'Tahun-bulan-tanggal, contoh <code>2027-01-09</code>. Beberapa tanggal dipisah koma atau baris.']]) +

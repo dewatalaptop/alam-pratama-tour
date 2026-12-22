@@ -38,6 +38,7 @@ async function seed(col, id, data) {
   await ctx.addInitScript(() => { window.APT_EMULATOR = { host: '127.0.0.1', firestorePort: 8089, authPort: 9099 }; });
   await ctx.route('**/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.APT_CONFIG={firebase:{apiKey:"fake-key",authDomain:"demo-apt.firebaseapp.com",projectId:"demo-apt"},siteUrl:"https://dewatalaptop.github.io/alam-pratama-tour/"};' }));
   const p = await ctx.newPage();
+  p.on('dialog', (d) => d.accept());
   const potret = async (nama, sel) => { await p.waitForTimeout(400); await p.locator(sel).first().screenshot({ path: path.join(OUT, nama + '.jpg'), type: 'jpeg', quality: 82, animations: 'disabled' }); console.log('ok', nama); };
   // potong gabungan: dari atas elemen pertama sampai bawah elemen kedua
   const potong = async (nama, a, b, maks) => { await p.waitForTimeout(400); const x = await p.locator(a).first().boundingBox(), y = await p.locator(b).last().boundingBox(); await p.screenshot({ path: path.join(OUT, nama + '.jpg'), type: 'jpeg', quality: 82, clip: { x: x.x, y: x.y, width: x.width, height: Math.min(maks || 9999, y.y + y.height - x.y) } }); console.log('ok', nama); };

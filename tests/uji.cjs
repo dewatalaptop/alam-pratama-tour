@@ -36,10 +36,11 @@ async function buatUser(email, pw) {
   await seed('tour_packages', 'paketC', Object.assign({}, paket, { nama: 'Paket Jadwal', urutan: 3, jadwal: ['2099-01-10', '2099-02-14'] }));
 
   const br = await chromium.launch({ executablePath: process.env.LOCALAPPDATA + '/ms-playwright/chromium-1243/chrome-win64/chrome.exe' });
-  const galatHalaman = [];
+  const galatHalaman = [], dialog = [];
   async function halaman(ctx) {
     const pg = await ctx.newPage();
     pg.on('pageerror', (e) => galatHalaman.push(e.message));
+    pg.on('dialog', (d) => { dialog.push(d.message()); d.accept(); });
     return pg;
   }
   const ctx = await br.newContext({ viewport: { width: 1280, height: 900 } });
@@ -58,6 +59,9 @@ async function buatUser(email, pw) {
   const bk = (o) => JSON.stringify(Object.assign({ paketId: 'paketA', paketNama: 'Paket Uji A', hargaDewasa: 500000, hargaAnak: 300000, tanggal: '2099-03-01', dewasa: 2, anak: 1, nama: 'Tamu Uji', wa: '6281234567890', estimasiTotal: 1300000, status: 'baru' }, o));
   const tambah = (o, hapus) => coba(`(async()=>{const d=${bk(o)}; ${(hapus || []).map((k) => 'delete d.' + k + ';').join('')} d.createdAt=firebase.firestore.FieldValue.serverTimestamp(); return APT.db.collection('bookings').add(d);})()`);
   cek('pesanan sah diterima', (await tambah({})) === 'diizinkan');
+  cek('tanggal yang sudah lewat ditolak', (await tambah({ tanggal: '2020-01-01' })) === 'permission-denied');
+  cek('tanggal di luar jadwal open trip ditolak', (await tambah({ paketId: 'paketC', paketNama: 'Paket Jadwal', tanggal: '2099-03-01' })) === 'permission-denied');
+  cek('tanggal sesuai jadwal diterima', (await tambah({ paketId: 'paketC', paketNama: 'Paket Jadwal', tanggal: '2099-02-14' })) === 'diizinkan');
   cek('harga dikarang ditolak', (await tambah({ hargaDewasa: 1000, estimasiTotal: 1000 * 2 + 300000 })) === 'permission-denied');
   cek('total salah ditolak', (await tambah({ estimasiTotal: 1 })) === 'permission-denied');
   cek('status bukan baru ditolak', (await tambah({ status: 'lunas' })) === 'permission-denied');
@@ -117,9 +121,9 @@ async function buatUser(email, pw) {
   await adm.fill('#em', 'admin@apt.test'); await adm.fill('#pw', 'RahasiaUji123'); await adm.click('#masuk');
   await adm.waitForSelector('.pesanan', { timeout: 20000 });
   const jml = (await adm.$$('.pesanan')).length;
-  cek('admin melihat pesanan (2 masuk: uji aturan + uji tamu)', jml === 2, 'jumlah ' + jml);
+  cek('admin melihat pesanan (3 masuk: uji aturan + uji jadwal + uji tamu)', jml === 3, 'jumlah ' + jml);
   const statBaru = await adm.$$eval('.statistik .st b', (e) => e.map((x) => x.textContent));
-  cek('statistik pesanan baru = 2', statBaru[0] === '2', statBaru.join(','));
+  cek('statistik pesanan baru = 3', statBaru[0] === '3', statBaru.join(','));
   await adm.fill('#cari', 'Budi'); await adm.waitForFunction(() => document.querySelectorAll('.pesanan').length === 1);
   cek('pencarian nama bekerja', true);
   await adm.click('.pesanan');
@@ -188,7 +192,7 @@ async function buatUser(email, pw) {
   // admin: cek kursi lalu minta DP
   await adm.evaluate(() => { window.__wa = null; window.open = () => ({ set opener(v) {}, location: { set href(v) { window.__wa = v; } }, close() {} }); });
   await adm.click('.tab[data-t=pesanan]'); await adm.fill('#cari', 'Citra'); await adm.click('.pesanan'); await adm.waitForSelector('#slot');
-  cek('slot menampilkan jumlah orang & DP bawaan', (await adm.textContent('#slot')).includes('2 orang') && (await adm.inputValue('#dpq')) === '400000');
+  cek('slot menampilkan jumlah orang & DP bawaan', (await adm.textContent('#slot')).includes('2 orang') && (await adm.inputValue('#dpq')) === '400.000');
   await adm.click('#minta-dp'); await adm.waitForFunction(() => window.__wa);
   const pesanDp = decodeURIComponent(await adm.evaluate(() => window.__wa));
   cek('WhatsApp berisi DP dan rekening', pesanDp.includes('400.000') && pesanDp.includes('1234567890') && pesanDp.includes('TERSEDIA'));
@@ -208,7 +212,7 @@ async function buatUser(email, pw) {
   await simpanUbah();
   let d = await doc();
   cek('data baru tersimpan', d.tanggal === '2099-04-04' && d.dewasa === 3 && d.anak === 1 && d.wa === '6281299998888' && d.estimasiTotal === 1800000 && d.dpDiminta === 0 && d.status === 'dikonfirmasi', JSON.stringify(d));
-  cek('DP di panel ikut jumlah baru', (await adm.inputValue('#dpq')) === '800000');
+  cek('DP di panel ikut jumlah baru', (await adm.inputValue('#dpq')) === '800.000');
   await pg.goto(BASE + '/lacak.html?id=' + idBaru); await pg.waitForSelector('.tiket');
   const t6 = await pg.textContent('#isi');
   cek('tiket tamu memuat data baru', t6.includes('4 April 2099') && t6.includes('3 dewasa, 1 anak') && t6.includes('1.800.000'));
@@ -221,6 +225,53 @@ async function buatUser(email, pw) {
   await adm.click('#x');
   await adm.click('.tab[data-t=riwayat]'); await adm.waitForSelector('.tabel tbody tr');
   cek('riwayat mencatat ubah data', (await adm.textContent('.tabel')).includes('ubah data'));
+  console.log('5. Skenario usaha');
+  const idS = await pg.evaluate(async () => { const r = APT.db.collection('bookings').doc(); await r.set({ paketId: 'paketA', paketNama: 'Paket Uji A', hargaDewasa: 500000, hargaAnak: 300000, tanggal: '2099-07-07', dewasa: 2, anak: 0, nama: '=HYPERLINK(1) Dodi', wa: '6285712345678', jemput: 'Jombang', estimasiTotal: 1000000, status: 'baru', createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return r.id; });
+  const teksInvoice = async () => {
+    await pg.goto(BASE + '/lacak.html?id=' + idS); await pg.waitForSelector('#invoice');
+    await pg.evaluate(() => { window.__t = []; const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { window.__t.push(String(t)); return f.call(this, t, ...a); }; });
+    await Promise.all([pg.waitForEvent('download'), pg.click('#invoice')]);
+    return (await pg.evaluate(() => window.__t)).join(' | ');
+  };
+  cek('invoice pesanan baru TIDAK memuat rekening', !(await teksInvoice()).includes('1234567890'));
+  const dS = () => adm.evaluate(async (id) => (await APT.db.collection('bookings').doc(id).get()).data(), idS);
+  const bukaS = async () => { await adm.click('.tab[data-t=pesanan]'); await adm.click('[data-f=semua]'); await adm.fill('#cari', '0857 1234'); await adm.click('.pesanan[data-id="' + idS + '"]'); await adm.waitForSelector('#st'); };
+  await bukaS();
+  cek('pencarian nomor berawalan 0 bekerja', true);
+  await adm.fill('#dpq', ''); await adm.type('#dpq', '300.000');
+  await adm.click('#minta-dp'); await adm.waitForSelector('#laci .laci', { state: 'detached' });
+  cek('"300.000" tersimpan sebagai tiga ratus ribu', (await dS()).dpDiminta === 300000, String((await dS()).dpDiminta));
+  cek('invoice setelah disetujui memuat rekening', (await teksInvoice()).includes('1234567890'));
+  const tolak = async (status, dibayar, kata) => {
+    await adm.selectOption('#st', status); await adm.fill('#dbr', dibayar); await adm.click('#simpan');
+    await adm.waitForSelector('#gl .pesan.galat');
+    return (await adm.textContent('#gl')).includes(kata) && (await dS()).status === 'dikonfirmasi';
+  };
+  await bukaS();
+  cek('Lunas dengan uang kurang ditolak', await tolak('lunas', '500000', 'kurang'));
+  cek('DP diterima tanpa uang ditolak', await tolak('dp', '0', 'Sudah dibayar'));
+  cek('uang masuk tetapi status belum DP ditolak', await tolak('dikonfirmasi', '300000', 'Uang sudah masuk'));
+  cek('DP diterima padahal sudah penuh ditolak', await tolak('dp', '1000000', 'Lunas'));
+  // admin lain mencatat pembayaran saat panel ini masih terbuka
+  await adm.evaluate(async (id) => { await APT.db.collection('bookings').doc(id).update({ status: 'dp', dibayar: 300000 }); }, idS);
+  await adm.selectOption('#st', 'dikonfirmasi'); await adm.fill('#dbr', '0'); await adm.fill('#pt', 'isi lama'); await adm.click('#simpan');
+  await adm.waitForFunction(() => document.querySelector('#dbr') && document.querySelector('#dbr').value === '300.000');
+  const dB = await dS();
+  cek('panel basi tidak menimpa pembayaran admin lain', dB.dibayar === 300000 && dB.status === 'dp' && !dB.pesanTamu, JSON.stringify(dB));
+  const n0 = dialog.length;
+  await adm.fill('#dbr', '100000'); await adm.click('#simpan'); await adm.waitForSelector('#laci .laci', { state: 'detached' });
+  cek('mengurangi uang minta konfirmasi', dialog.slice(n0).some((t) => t.includes('dikurangi')));
+  await bukaS(); await adm.fill('#pt', 'belum disimpan'); const n1 = dialog.length; await adm.click('#x');
+  cek('menutup panel dengan isian belum disimpan minta konfirmasi', dialog.slice(n1).some((t) => t.includes('belum disimpan')));
+  await adm.click('.tab[data-t=kalender]'); await adm.fill('#bln', '2099-07'); await adm.waitForSelector('[data-csv]');
+  const [csv] = await Promise.all([adm.waitForEvent('download'), adm.click('[data-csv="2099-07-07"]')]);
+  const fCsv = path.join(require('os').tmpdir(), 'apt-peserta.csv'); await csv.saveAs(fCsv); const isiCsv = fs.readFileSync(fCsv, 'utf8');
+  cek('unduhan peserta memuat nomor dan jemput', isiCsv.includes('6285712345678') && isiCsv.includes('Jombang'));
+  cek('isian berbentuk rumus dinetralkan di Excel', isiCsv.includes("\"'=HYPERLINK"));
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await adm.click('[data-salin="2099-07-07"]'); await adm.waitForTimeout(500);
+  const klip = await adm.evaluate(() => navigator.clipboard.readText());
+  cek('salin daftar peserta berisi ringkasan', klip.includes('DAFTAR PESERTA') && klip.includes('Paket Uji A') && klip.includes('kurang'), klip);
   await pg.goto(BASE + '/index.html'); await pg.waitForSelector('.agenda-baris');
   cek('agenda menampilkan jadwal yang masih buka', (await pg.$$('.agenda-baris')).length >= 2);
   await pg.click('.agenda-baris[href*="paketC"]'); await pg.waitForSelector('#form');
