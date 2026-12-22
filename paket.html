@@ -143,7 +143,7 @@
       const h = hitung(), baris = (a, b) => '<div class="baris-data"><span>' + a + '</span><span>' + A.esc(b) + '</span></div>';
       $('periksa').innerHTML = baris('Trip', p.nama) + baris('Berangkat', A.tgl($('tgl').value)) + baris('Peserta', h.d + ' dewasa' + (h.a ? ', ' + h.a + ' anak' : '')) +
         baris('Nama', $('nama').value.trim()) + baris('WhatsApp', $('wa').value.trim()) + ($('jemput').value.trim() ? baris('Penjemputan', $('jemput').value.trim()) : '') +
-        baris('Perkiraan total', A.rupiah(h.total)) + (h.bayarDp ? baris('DP yang ditransfer', A.rupiah(h.bayarDp)) : '');
+        baris('Perkiraan total', A.rupiah(h.total)) + (h.bayarDp ? baris('DP (dibayar setelah disetujui)',A.rupiah(h.bayarDp)) : '');
     }
     if ($('pesan').getBoundingClientRect().top < 0) $('pesan').scrollIntoView();
   }
