@@ -76,13 +76,17 @@ async function buatUser(email, pw) {
   console.log('3. Alur tamu: pilih paket -> kirim -> lacak');
   await pg.goto(BASE + '/paket.html?id=paketA'); await pg.waitForSelector('#form');
   cek('detail paket tampil', (await pg.textContent('h1')).includes('Paket Uji A'));
-  await pg.click('#kirim');
+  await pg.click('#lanjut');
   cek('validasi: tanggal wajib', (await pg.textContent('#galat')).includes('tanggal'));
   const tgl = '2099-06-15';
   await pg.fill('#tgl', tgl); await pg.fill('#dws', '3'); await pg.fill('#ank', '1');
   cek('hitung total (3x500rb + 1x300rb)', (await pg.textContent('#hitung')).includes('1.800.000'));
+  await pg.click('#lanjut'); await pg.click('#lanjut');
+  cek('validasi: nama wajib', (await pg.textContent('#galat')).includes('nama'));
   await pg.fill('#nama', 'Budi Santoso'); await pg.fill('#wa', '0812-3456-7890'); await pg.fill('#cat', 'Ada lansia <b>x</b>');
-  await pg.click('#kirim');
+  await pg.click('#lanjut');
+  cek('tahap cek menampilkan ringkasan', (await pg.textContent('#periksa')).includes('1.800.000'));
+  await pg.click('#lanjut');
   await pg.waitForURL(/lacak\.html\?id=/, { timeout: 20000 });
   const idBooking = new URL(pg.url()).searchParams.get('id');
   await pg.waitForSelector('.lencana');
@@ -93,7 +97,7 @@ async function buatUser(email, pw) {
   cek('catatan di-escape (tidak jadi HTML)', teks.includes('<b>x</b>') && (await pg.$$('#isi b')).length === 0);
   cek('tautan lacak memuat id', (await pg.inputValue('#tt')).includes('lacak.html?id=' + idBooking));
   await pg.goto(BASE + '/paket.html?id=paketC'); await pg.waitForSelector('#form');
-  cek('paket berjadwal: pilihan tanggal tetap', (await pg.$$eval('#tgl option', (o) => o.length)) === 3);
+  cek('paket berjadwal: pilihan tanggal tetap', (await pg.$$('.tgl-chip')).length === 2);
   await pg.goto(BASE + '/paket.html?id=paketB');
   await pg.waitForSelector('.kosong');
   cek('paket tersembunyi tidak bisa dibuka', (await pg.textContent('.kosong')).includes('tidak ditemukan'));
@@ -163,14 +167,18 @@ async function buatUser(email, pw) {
   cek('pengaturan tersimpan', true);
   // DP nominal per orang
   await adm.fill('#s_dpo', '200000'); await adm.click('#fset #simpan'); await adm.waitForTimeout(1500);
-  await pg.goto(BASE + '/paket.html?id=paketA'); await pg.waitForSelector('.catatan-kecil');
-  cek('form menyebut DP per orang', /DP Rp\s?200\.000 per orang/.test(await pg.textContent('body')));
-  await pg.goto(BASE + '/paket.html?id=paketA'); await pg.waitForSelector('#kirim');
+  await pg.goto(BASE + '/paket.html?id=paketA'); await pg.waitForSelector('#hitung');
+  cek('form menampilkan DP booking seat (1 x 200rb)', /DP booking seat\s*Rp\s?200\.000/.test(await pg.textContent('#hitung')));
+  await pg.goto(BASE + '/paket.html?id=paketA'); await pg.waitForSelector('#lanjut');
   await pg.evaluate(() => localStorage.clear());
   const idBaru = await pg.evaluate(async () => { const r = APT.db.collection('bookings').doc(); await r.set({ paketId: 'paketA', paketNama: 'Paket Uji A', hargaDewasa: 500000, hargaAnak: 300000, tanggal: '2099-03-03', dewasa: 2, anak: 0, nama: 'Citra', wa: '081234567890', estimasiTotal: 1000000, status: 'baru', createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return r.id; });
   await pg.goto(BASE + '/lacak.html?id=' + idBaru); await pg.waitForSelector('.lencana');
   const t4 = await pg.textContent('#isi');
   cek('pesanan baru langsung melihat DP 400.000 + rekening', t4.includes('400.000') && t4.includes('1234567890') && t4.includes('berita transfer'));
+  await pg.goto(BASE + '/index.html'); await pg.waitForSelector('.agenda-baris');
+  cek('agenda menampilkan jadwal yang masih buka', (await pg.$$('.agenda-baris')).length >= 2);
+  await pg.click('.agenda-baris[href*="paketC"]'); await pg.waitForSelector('#form');
+  cek('dari agenda, tanggal sudah terpilih', (await pg.inputValue('#tgl')) === '2099-01-10');
   const dpUji = await pg.evaluate(() => [APT.dpBawaan({ dewasa: 2, anak: 1 }, 1800000, { dpPerOrang: 200000, persenDp: 30 }), APT.dpBawaan({ dewasa: 1 }, 150000, { dpPerOrang: 200000 }), APT.dpBawaan({ dewasa: 2 }, 1000000, { dpPerOrang: 0, persenDp: 30 })]);
   cek('hitungan DP: per orang, dibatasi total, atau persen', String(dpUji) === '600000,150000,300000', String(dpUji));
   // tampilan HP

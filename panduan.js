@@ -66,7 +66,7 @@
       '<ul class="daftar-cek"><li>Tombol <b>Tayang / Disembunyikan</b> mengatur apakah paket terlihat di situs.</li><li><b>Ubah</b> membuka isi paket. <b>+ Paket baru</b> membuat paket.</li></ul>' +
       gbr('formpaket', 'Form paket') +
       '<ul class="daftar-cek"><li><b>Jadwal berangkat</b> ditulis tahun-bulan-tanggal, contoh <code>2027-01-09</code>. Beberapa tanggal dipisah koma.</li>' +
-      '<li><b>Foto sampul</b> berupa alamat gambar yang diawali <code>https://</code>. Kalau kosong, dipakai ilustrasi bawaan.</li>' +
+      '<li><b>Foto sampul</b> berupa alamat gambar yang diawali <code>https://</code>. Kalau kosong, dipakai gambar bawaan sesuai nama destinasi (foto Bromo, Bali, Ijen, dan lainnya).</li>' +
       '<li><b>Itinerary</b>: satu hari per baris, contoh <code>Hari pertama | Penjemputan dan perjalanan</code>.</li>' +
       '<li><b>Maks. peserta</b> membatasi satu pesanan, bukan total satu keberangkatan.</li></ul>' +
       '<div class="pesan galat">Jangan mengosongkan jadwal pada paket open trip yang tayang. Kalau kosong, tamu bebas memilih tanggal apa saja. Bila semua tanggal sudah lewat, form pemesanan tertutup sampai tanggal baru diisi.</div>' +
@@ -74,13 +74,13 @@
 
     ['atur', '8. Pengaturan',
       '<p>Nomor WhatsApp, rekening, besar DP, dan syarat diambil dari sini. Cek ulang nomor rekening setiap kali mengubahnya.</p>' + gbr('pengaturan', 'Pengaturan usaha dan pembayaran') +
-      '<p><b>DP per orang</b> dipakai bila diisi. Isi 0 untuk memakai DP persen. Tulisan DP di beranda ditulis tetap (Rp200.000), jadi bila nominalnya berubah, minta pembuat aplikasi menggantinya.</p>' + buka('pengaturan', 'Buka Pengaturan')],
+      '<p><b>DP per orang</b> dipakai bila diisi. Isi 0 untuk memakai DP persen. Tulisan DP di situs ikut berubah otomatis.</p>' + buka('pengaturan', 'Buka Pengaturan')],
 
     ['riwayat', '9. Riwayat perubahan',
       '<p>Mencatat siapa mengubah apa dan kapan. Berguna bila ada selisih pembayaran.</p>' + gbr('riwayat', 'Riwayat perubahan') + buka('riwayat', 'Buka Riwayat')],
 
     ['tamu', '10. Yang dilihat tamu',
-      '<p>Pahami ini supaya mudah memandu tamu lewat WhatsApp.</p>' + gbr('tamu-kartu', 'Tamu memilih paket') + gbr('tamu-form', 'Tamu mengisi form') + gbr('tamu-bayar', 'Setelah terkirim: DP dan rekening') +
+      '<p>Pahami ini supaya mudah memandu tamu lewat WhatsApp.</p>' + gbr('tamu-kartu', 'Tamu memilih paket') + gbr('tamu-form', 'Tamu mendaftar dalam tiga langkah') + gbr('tamu-bayar', 'Setelah terkirim: DP dan rekening') +
       '<p>Tamu tidak perlu akun. Setiap pesanan punya tautan sendiri. Kalau tamu kehilangan tautannya, buka pesanannya, tekan <b>Lihat sebagai tamu</b>, lalu kirim alamat halaman itu.</p>'],
 
     ['soal', 'Bila ada kendala',

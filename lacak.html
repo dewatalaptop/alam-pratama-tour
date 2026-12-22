@@ -18,6 +18,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="foto.js"></script>
 <script src="lib.js"></script>
 <script>
 (async function () {
@@ -68,7 +69,7 @@
   const bookingSeat = b.status === 'baru' && Number(set.dpPerOrang) > 0; // alur brosur: transfer setelah isi form
   if (bookingSeat || b.status === 'dikonfirmasi' || b.status === 'dp') {
     const dpMinta = Number(b.dpDiminta) || A.dpBawaan(b, total, set);
-    const rek = (set.bank || set.rekening) ? '<div class="baris-data"><span>Rekening</span><span>' + A.esc(set.bank) + ' ' + A.esc(set.rekening) + '<br><small style="font-weight:600">a.n. ' + A.esc(set.atasNama) + '</small></span></div>' : '<div class="pesan info">Nomor rekening akan dikirim oleh tim kami lewat WhatsApp.</div>';
+    const rek = (set.bank || set.rekening) ? '<div class="baris-data"><span>Rekening</span><span>' + A.esc(set.bank) + ' ' + A.esc(set.rekening) + '<br><small style="font-weight:600">a.n. ' + A.esc(set.atasNama) + '</small></span></div><div class="salin-baris"><button class="tombol garis kecil" data-salin="' + A.esc(set.rekening) + '">Salin nomor rekening</button>' + (b.status !== 'dp' ? '<button class="tombol garis kecil" data-salin="' + Math.max(0, dpMinta - dibayar) + '">Salin nominal DP</button>' : '') + '</div>' : '<div class="pesan info">Nomor rekening akan dikirim oleh tim kami lewat WhatsApp.</div>';
     bayar = '<div class="kotak"><h2>Pembayaran</h2>' +
       (b.status !== 'dp' ? '<div class="baris-data"><span>DP yang perlu dibayar</span><span>' + A.rupiah(dpMinta) + '</span></div>' : '') +
       '<div class="baris-data"><span>Sudah dibayar</span><span>' + A.rupiah(dibayar) + '</span></div>' +
@@ -96,6 +97,7 @@
     '<div class="kotak"><h2>Tautan pesanan ini</h2><div class="tautan-salin"><input readonly id="tt" value="' + A.esc(url) + '"><button class="tombol kecil" id="salin">Salin</button></div>' +
     '<p class="catatan-kecil">Siapa pun yang memegang tautan ini dapat melihat pesanan. Jangan dibagikan ke orang yang tidak berkepentingan.</p></div>' +
     (set.wa ? '<p style="text-align:center;margin:18px 0"><a class="tombol wa" href="' + A.esc(A.waLink(set.wa, pesanWa)) + '" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></p>' : '');
+  isi.querySelectorAll('[data-salin]').forEach((t) => { t.onclick = () => A.salin(t.dataset.salin, 'Disalin: ' + t.dataset.salin); });
   const sl = $('salin');
   if (sl) sl.onclick = async () => { try { await navigator.clipboard.writeText(url); A.toast('Tautan disalin'); } catch (e) { $('tt').select(); A.toast('Pilih lalu salin tautan'); } };
 })();

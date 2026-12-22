@@ -63,7 +63,7 @@ async function seed(col, id, data) {
 
   await p.setViewportSize({ width: 420, height: 1400 });
   await p.goto(BASE + '/index.html'); await p.waitForSelector('.kartu'); await emulatorBanner(); await potret('tamu-kartu', '.kartu');
-  await p.goto(BASE + '/paket.html?id=bromo'); await p.waitForSelector('#kirim'); await emulatorBanner(); await potret('tamu-form', 'aside .kotak, aside');
+  await p.goto(BASE + '/paket.html?id=bromo'); await p.waitForSelector('#form'); await emulatorBanner(); await potret('tamu-form', '#pesan');
   await p.goto(BASE + '/lacak.html?id=contohbaru00001'); await p.waitForSelector('.lencana'); await emulatorBanner();
   await potret('tamu-bayar', '.kotak:has(h2:text-is("Pembayaran"))');
   await br.close(); srv.close();

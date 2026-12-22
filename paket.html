@@ -17,6 +17,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="foto.js"></script>
 <script src="lib.js"></script>
 <script>
 (async function () {
@@ -47,74 +48,124 @@
   const jadwal = (Array.isArray(p.jadwal) ? p.jadwal : []).filter((d) => d >= mulai).sort();
   const tutup = Array.isArray(p.jadwal) && p.jadwal.length > 0 && jadwal.length === 0; // jadwal ada tapi semua sudah lewat
 
-  const foto = p.foto || A.sampul(p.kategori);
+  const g = A.sampul(p), foto = g.url;
   const bg = foto ? 'background-image:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.2)),url(' + encodeURI(foto).replace(/'/g, '%27') + ')' : 'background:' + k.warna;
   const li = (arr, kelas) => (arr && arr.length) ? '<ul class="daftar-cek ' + (kelas || '') + '">' + arr.map((x) => '<li>' + A.esc(x) + '</li>').join('') + '</ul>' : '';
   const itin = (p.itinerary || []).map((h, i) => '<div class="hari"><div class="no">Hari ' + (i + 1) + '</div><div><h3>' + A.esc(h.judul || '') + '</h3><p>' + A.esc(h.isi || '') + '</p></div></div>').join('');
 
+  const dipilih = new URLSearchParams(location.search).get('tgl');
+  const awal = jadwal.includes(dipilih) ? dipilih : (jadwal.length === 1 ? jadwal[0] : '');
+  const dp = Number(set.dpPerOrang) || 0;
+
   const pilihTgl = jadwal.length
-    ? '<select id="tgl" required><option value="">Pilih tanggal berangkat</option>' + jadwal.map((d) => '<option value="' + d + '">' + A.esc(A.tgl(d)) + '</option>').join('') + '</select><small>Hanya tanggal keberangkatan yang tersedia.</small>'
+    ? '<input type="hidden" id="tgl" value="' + awal + '"><div class="pilih-tgl">' + jadwal.map((d) => '<button type="button" class="tgl-chip' + (d === awal ? ' aktif' : '') + '" data-d="' + d + '" aria-pressed="' + (d === awal) + '">' + A.esc(A.tgl(d)) + '</button>').join('') + '</div>'
     : '<input type="date" id="tgl" min="' + mulai + '" required><small>Paling cepat ' + A.esc(A.tgl(mulai)) + '. Tanggal final dikonfirmasi oleh tim kami.</small>';
+  const angka = (idnya, label, min, nilai, ket) => '<div class="hitung-orang"><div><label for="' + idnya + '">' + label + '</label><small>' + ket + '</small></div><div class="plusmin">' +
+    '<button type="button" data-u="' + idnya + '" data-n="-1" aria-label="Kurangi ' + label + '">−</button><input type="number" id="' + idnya + '" min="' + min + '" max="' + maks + '" value="' + nilai + '" inputmode="numeric">' +
+    '<button type="button" data-u="' + idnya + '" data-n="1" aria-label="Tambah ' + label + '">+</button></div></div>';
+  const opsional = ' <span style="font-weight:600;color:var(--redup)">(opsional)</span>';
+  const lipat = (judul, isinya, buka) => '<details class="lipat"' + (buka ? ' open' : '') + '><summary>' + judul + '</summary>' + isinya + '</details>';
 
   isi.innerHTML =
     '<div class="judul-paket"><a href="index.html#paket" style="font-weight:700;text-decoration:none">← Semua paket</a>' +
-    '<h1 style="margin-top:8px">' + A.esc(p.nama) + (p.contoh ? ' <span class="lencana baru" style="vertical-align:middle">Contoh</span>' : '') + '</h1>' +
-    '<div class="fakta"><span>📍 ' + A.esc(p.lokasi || '-') + '</span><span>🕒 ' + A.esc(p.durasi || '-') + '</span><span>👥 maks. ' + maks + ' orang</span><span>' + k.ikon + ' ' + A.esc(k.nama) + '</span></div></div>' +
+    '<div class="sampul sampul-besar" style="' + bg + '"><div class="judul-atas"><h1>' + A.esc(p.nama) + (p.contoh ? ' <span class="lencana baru" style="vertical-align:middle">Contoh</span>' : '') + '</h1>' +
+    '<b>' + A.rupiah(p.harga) + ' <small>/ orang</small></b></div></div>' +
+    (A.kredit(g) ? '<p class="kredit-foto">' + A.esc(A.kredit(g)) + '</p>' : '') +
+    '<div class="fakta"><span>📍 ' + A.esc(p.lokasi || '-') + '</span><span>🕒 ' + A.esc(p.durasi || '-') + '</span><span>' + k.ikon + ' ' + A.esc(k.nama) + '</span></div></div>' +
     '<div class="rincian"><div>' +
-      '<div class="sampul" style="' + bg + ';border-radius:16px;height:230px;margin-bottom:18px">' + '' + '</div>' +
-      (p.deskripsi ? '<div class="kotak"><h2>Tentang paket ini</h2><p style="white-space:pre-line">' + A.esc(p.deskripsi) + '</p></div>' : '') +
-      (itin ? '<div class="kotak"><h2>Itinerary</h2>' + itin + '</div>' : '') +
-      ((p.fasilitas && p.fasilitas.length) ? '<div class="kotak"><h2>Sudah termasuk</h2>' + li(p.fasilitas) + '</div>' : '') +
-      ((p.tidakTermasuk && p.tidakTermasuk.length) ? '<div class="kotak"><h2>Belum termasuk</h2>' + li(p.tidakTermasuk, 'tidak') + '</div>' : '') +
-      (set.syarat ? '<div class="kotak"><h2>Syarat &amp; ketentuan</h2><p style="white-space:pre-line;font-size:.93rem">' + A.esc(set.syarat) + '</p></div>' : '') +
+      (p.deskripsi ? lipat('Tentang trip ini', '<p>' + A.esc(p.deskripsi) + '</p>', true) : '') +
+      (itin ? lipat('Itinerary', '<div>' + itin + '</div>', true) : '') +
+      ((p.fasilitas && p.fasilitas.length) ? lipat('Sudah termasuk', li(p.fasilitas), true) : '') +
+      ((p.tidakTermasuk && p.tidakTermasuk.length) ? lipat('Belum termasuk', li(p.tidakTermasuk, 'tidak')) : '') +
+      (set.syarat ? lipat('Syarat &amp; ketentuan', '<p>' + A.esc(set.syarat) + '</p>') : '') +
     '</div>' +
-    '<aside class="sticky"><div class="kotak"><h2>Ajukan pemesanan</h2>' +
-      '<div style="margin-bottom:12px"><span style="color:var(--redup);font-size:.85rem">Harga per orang</span><div style="font-size:1.5rem;font-weight:900;color:var(--hijau-tua)">' + A.rupiah(p.harga) + '</div>' +
-      (hargaAnak ? '<div style="font-size:.86rem;color:var(--redup)">Anak (≤ 11 th): ' + A.rupiah(hargaAnak) + '</div>' : '') + '</div>' +
+    '<aside><div class="kotak form-pesan" id="pesan">' +
       (tutup ? '<div class="pesan info">Semua jadwal paket ini sudah lewat. Hubungi kami untuk jadwal berikutnya.</div>' :
+      '<ol class="tahap-bar"><li class="aktif">Jadwal</li><li>Data diri</li><li>Cek &amp; kirim</li></ol>' +
       '<form id="form" novalidate>' +
-        '<div class="bidang"><label for="tgl">Tanggal berangkat</label>' + pilihTgl + '</div>' +
-        '<div class="dua"><div class="bidang"><label for="dws">Dewasa</label><input type="number" id="dws" min="1" max="' + maks + '" value="2" inputmode="numeric"></div>' +
-        '<div class="bidang"><label for="ank">Anak</label><input type="number" id="ank" min="0" max="' + maks + '" value="0" inputmode="numeric"></div></div>' +
-        '<div class="ringkasan-harga" id="hitung"></div>' +
-        '<div class="bidang"><label for="nama">Nama lengkap</label><input id="nama" maxlength="60" autocomplete="name"></div>' +
-        '<div class="bidang"><label for="wa">Nomor WhatsApp</label><input id="wa" inputmode="tel" placeholder="08xxxxxxxxxx" maxlength="18" autocomplete="tel"></div>' +
-        '<div class="bidang"><label for="email">Email <span style="font-weight:600;color:var(--redup)">(opsional)</span></label><input id="email" type="email" maxlength="80" autocomplete="email"></div>' +
-        '<div class="bidang"><label for="jemput">Kota / titik penjemputan <span style="font-weight:600;color:var(--redup)">(opsional)</span></label><input id="jemput" maxlength="100"></div>' +
-        '<div class="bidang"><label for="cat">Catatan <span style="font-weight:600;color:var(--redup)">(opsional)</span></label><textarea id="cat" maxlength="500" placeholder="Misalnya: ada peserta lansia, alergi makanan, permintaan khusus"></textarea></div>' +
+        '<div class="tahap" data-t="1"><div class="bidang"><label>Tanggal berangkat</label>' + pilihTgl + '</div>' +
+          angka('dws', 'Dewasa', 1, 1, A.rupiah(p.harga)) + angka('ank', 'Anak', 0, 0, 's.d. 11 th' + (hargaAnak ? ' · ' + A.rupiah(hargaAnak) : '')) +
+          '<div class="ringkasan-harga" id="hitung"></div></div>' +
+        '<div class="tahap" data-t="2" hidden>' +
+          '<div class="bidang"><label for="nama">Nama lengkap</label><input id="nama" maxlength="60" autocomplete="name"></div>' +
+          '<div class="bidang"><label for="wa">Nomor WhatsApp</label><input id="wa" inputmode="tel" placeholder="08xxxxxxxxxx" maxlength="18" autocomplete="tel"></div>' +
+          '<div class="bidang"><label for="jemput">Kota / titik penjemputan' + opsional + '</label><input id="jemput" maxlength="100" list="kota"><datalist id="kota"><option value="Surabaya"><option value="Mojokerto"><option value="Jombang"></datalist></div>' +
+          '<div class="bidang"><label for="email">Email' + opsional + '</label><input id="email" type="email" maxlength="80" autocomplete="email"></div>' +
+          '<div class="bidang"><label for="cat">Catatan' + opsional + '</label><textarea id="cat" maxlength="500" placeholder="Misalnya: ada peserta lansia, alergi makanan"></textarea></div></div>' +
+        '<div class="tahap" data-t="3" hidden><div id="periksa"></div>' +
+          '<p class="catatan-kecil">' + (dp > 0 ? 'Setelah terkirim, nomor rekening tampil untuk transfer DP.' : 'Tim kami akan menghubungi Anda lewat WhatsApp untuk konfirmasi.') + ' Dengan mengirim, Anda menyetujui syarat &amp; ketentuan.</p></div>' +
         '<input class="hp-jebakan" id="web" tabindex="-1" autocomplete="off" aria-hidden="true">' +
         '<div id="galat"></div>' +
-        '<button class="tombol oranye" style="width:100%" id="kirim" type="submit">Kirim Permintaan</button>' +
-        '<p class="catatan-kecil">' + (Number(set.dpPerOrang) > 0 ? 'Booking seat: DP ' + A.rupiah(Number(set.dpPerOrang)) + ' per orang. Rekening tujuan tampil setelah form terkirim.' : 'Belum ada pembayaran saat ini. Tim kami akan menghubungi Anda lewat WhatsApp untuk konfirmasi' + (set.persenDp ? '; DP umumnya ' + Number(set.persenDp) + '%' : '') + '.') + ' Total di atas adalah perkiraan.</p>' +
+        '<div class="aksi-bawah"><button type="button" class="tombol garis" id="kembali" hidden>←</button>' +
+          '<div class="total-mini"><small>Perkiraan total</small><b id="total-mini"></b></div>' +
+          '<button class="tombol oranye" id="lanjut" type="submit">Lanjut</button></div>' +
       '</form>') +
     '</div></aside></div>';
 
-  if (tutup) return;
+  if (tutup) { A.waMelayang(set); return; }
   const f = $('form');
+  let tahap = 1;
   function hitung() {
     const d = Math.max(0, parseInt($('dws').value, 10) || 0), a = Math.max(0, parseInt($('ank').value, 10) || 0);
     const total = d * p.harga + a * hargaAnak;
+    const bayarDp = dp > 0 ? Math.min(total, dp * (d + a)) : 0;
     $('hitung').innerHTML = '<div class="baris"><span>' + d + ' dewasa × ' + A.rupiah(p.harga) + '</span><span>' + A.rupiah(d * p.harga) + '</span></div>' +
       (a ? '<div class="baris"><span>' + a + ' anak × ' + A.rupiah(hargaAnak) + '</span><span>' + A.rupiah(a * hargaAnak) + '</span></div>' : '') +
-      '<div class="baris total"><span>Perkiraan total</span><span>' + A.rupiah(total) + '</span></div>';
-    return { d, a, total };
+      '<div class="baris total"><span>Perkiraan total</span><span>' + A.rupiah(total) + '</span></div>' +
+      (bayarDp ? '<div class="baris"><span>DP booking seat</span><span><b>' + A.rupiah(bayarDp) + '</b></span></div>' : '');
+    $('total-mini').textContent = A.rupiah(total);
+    return { d, a, total, bayarDp };
   }
+  const salah = (t) => { $('galat').innerHTML = '<div class="pesan galat">' + A.esc(t) + '</div>'; return false; };
+  function periksaTahap(n) {
+    const { d, a } = hitung(), tanggal = $('tgl').value;
+    if (n === 1) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return salah('Pilih tanggal berangkat.');
+      if (tanggal < mulai) return salah('Tanggal berangkat paling cepat ' + A.tgl(mulai) + '.');
+      if (d < 1) return salah('Minimal 1 peserta dewasa.');
+      if (d + a > maks) return salah('Maksimal ' + maks + ' peserta untuk paket ini.');
+    }
+    if (n === 2) {
+      const nama = $('nama').value.trim(), wa = A.noWa($('wa').value), email = $('email').value.trim();
+      if (nama.length < 2) return salah('Isi nama lengkap.');
+      if (!/^\d{9,15}$/.test(wa)) return salah('Nomor WhatsApp belum benar. Contoh: 081234567890.');
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return salah('Format email belum benar.');
+    }
+    return true;
+  }
+  function keTahap(n) {
+    tahap = n; $('galat').innerHTML = '';
+    f.querySelectorAll('.tahap').forEach((el) => { el.hidden = Number(el.dataset.t) !== n; });
+    document.querySelectorAll('.tahap-bar li').forEach((el, i) => { el.className = i + 1 === n ? 'aktif' : (i + 1 < n ? 'lewat' : ''); });
+    $('kembali').hidden = n === 1;
+    $('lanjut').textContent = n === 3 ? 'Kirim' : 'Lanjut';
+    if (n === 3) {
+      const h = hitung(), baris = (a, b) => '<div class="baris-data"><span>' + a + '</span><span>' + A.esc(b) + '</span></div>';
+      $('periksa').innerHTML = baris('Trip', p.nama) + baris('Berangkat', A.tgl($('tgl').value)) + baris('Peserta', h.d + ' dewasa' + (h.a ? ', ' + h.a + ' anak' : '')) +
+        baris('Nama', $('nama').value.trim()) + baris('WhatsApp', $('wa').value.trim()) + ($('jemput').value.trim() ? baris('Penjemputan', $('jemput').value.trim()) : '') +
+        baris('Perkiraan total', A.rupiah(h.total)) + (h.bayarDp ? baris('DP yang ditransfer', A.rupiah(h.bayarDp)) : '');
+    }
+    if ($('pesan').getBoundingClientRect().top < 0) $('pesan').scrollIntoView();
+  }
+  f.addEventListener('click', (e) => {
+    const u = e.target.closest('[data-u]');
+    if (u) { const i = $(u.dataset.u); i.value = Math.min(maks, Math.max(Number(i.min), (parseInt(i.value, 10) || 0) + Number(u.dataset.n))); hitung(); return; }
+    const c = e.target.closest('.tgl-chip');
+    if (c) { $('tgl').value = c.dataset.d; f.querySelectorAll('.tgl-chip').forEach((x) => { x.classList.toggle('aktif', x === c); x.setAttribute('aria-pressed', x === c); }); $('galat').innerHTML = ''; }
+  });
+  $('kembali').onclick = () => keTahap(tahap - 1);
   ['dws', 'ank'].forEach((x) => $(x).addEventListener('input', hitung));
   hitung();
 
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const g = $('galat'); g.innerHTML = '';
-    const salah = (t) => { g.innerHTML = '<div class="pesan galat">' + A.esc(t) + '</div>'; };
+    $('galat').innerHTML = '';
+    if (!periksaTahap(1)) return;
+    if (tahap === 1) return keTahap(2);
+    if (!periksaTahap(2)) return;
+    if (tahap === 2) return keTahap(3);
     const { d, a, total } = hitung();
     const tanggal = $('tgl').value, nama = $('nama').value.trim().replace(/\s+/g, ' '), wa = A.noWa($('wa').value), email = $('email').value.trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return salah('Pilih tanggal berangkat.');
-    if (tanggal < mulai) return salah('Tanggal berangkat paling cepat ' + A.tgl(mulai) + '.');
-    if (d < 1) return salah('Minimal 1 peserta dewasa.');
-    if (d + a > maks) return salah('Maksimal ' + maks + ' peserta untuk paket ini.');
-    if (nama.length < 2) return salah('Isi nama lengkap.');
-    if (!/^\d{9,15}$/.test(wa)) return salah('Nomor WhatsApp belum benar. Contoh: 081234567890.');
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return salah('Format email belum benar.');
     if ($('web').value) { location.href = 'index.html'; return; } // jebakan bot
     const terakhir = Number(localStorage.getItem('apt_kirim') || 0);
     if (Date.now() - terakhir < 20000) return salah('Mohon tunggu beberapa detik sebelum mengirim lagi.');
@@ -129,7 +180,7 @@
     const j = $('jemput').value.trim(), c = $('cat').value.trim();
     if (j) data.jemput = j;
     if (c) data.catatan = c;
-    const tb = $('kirim'); tb.disabled = true; tb.textContent = 'Mengirim...';
+    const tb = $('lanjut'); tb.disabled = true; tb.textContent = 'Mengirim...';
     try {
       const ref = await A.db.collection('bookings').add(data);
       localStorage.setItem('apt_kirim', String(Date.now()));
@@ -139,7 +190,7 @@
       salah(err && err.code === 'permission-denied'
         ? 'Permintaan ditolak. Paket atau harga mungkin baru berubah, muat ulang halaman lalu coba lagi.'
         : 'Gagal mengirim. Periksa koneksi internet Anda lalu coba lagi.');
-      tb.disabled = false; tb.textContent = 'Kirim Permintaan';
+      tb.disabled = false; tb.textContent = 'Kirim';
     }
   });
 })();

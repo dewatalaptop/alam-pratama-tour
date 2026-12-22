@@ -14,19 +14,29 @@
 <div id="atas"></div>
 
 <section class="hero">
-  <div class="wadah">
-    <h1>Jelajahi Indonesia, <em>tanpa ribet</em> mengatur perjalanan.</h1>
-    <p>Pilih paket tour, kirim permintaan pemesanan dalam hitungan menit, lalu pantau konfirmasinya kapan saja.</p>
-    <div class="aksi">
-      <a class="tombol oranye" href="#paket">Lihat Paket Tour</a>
-      <a class="tombol garis" style="color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)" href="lacak.html">Lacak Pesanan</a>
-    </div>
-    <div class="angka-hero">
-      <div><b>Booking seat Rp200.000</b><span>DP per orang</span></div>
-      <div><b>Konfirmasi via WhatsApp</b><span>dibalas oleh tim kami</span></div>
-    </div>
-  </div>
   <div class="gambar" aria-hidden="true"></div>
+  <div id="geser" class="geser"></div>
+  <div class="wadah">
+    <h1>Jalan-jalan bareng, <em>tinggal pilih tanggal</em>.</h1>
+    <p>Open trip tanpa minimal peserta. Penjemputan Surabaya, Mojokerto, Jombang.</p>
+  </div>
+</section>
+
+<nav class="wadah menu-ubin" aria-label="Menu utama">
+  <a class="ubin biru" href="#jadwal"><i>🗓️</i><b>Jadwal Trip</b></a>
+  <a class="ubin merah" href="#paket"><i>🏝️</i><b>Paket Tour</b></a>
+  <a class="ubin kuning" href="#cara"><i>🧭</i><b>Cara Pesan</b></a>
+  <a class="ubin ungu" href="#syarat"><i>📋</i><b>Syarat Trip</b></a>
+  <a class="ubin toska" href="lacak.html"><i>🔎</i><b>Lacak Pesanan</b></a>
+  <a class="ubin hijau" href="#kaki" id="ubin-wa"><i>💬</i><b>WhatsApp</b></a>
+</nav>
+
+<section class="bagian" id="jadwal">
+  <div class="wadah">
+    <h2>Jadwal berangkat terdekat</h2>
+    <p class="sub">Ketuk trip untuk langsung mendaftar di tanggal itu.</p>
+    <div id="agenda"><div class="pemuat">Memuat jadwal...</div></div>
+  </div>
 </section>
 
 <section class="bagian" id="paket">
@@ -38,18 +48,6 @@
   </div>
 </section>
 
-<section class="bagian" style="padding-top:10px">
-  <div class="wadah">
-    <h2>Kenapa pesan di sini</h2>
-    <p class="sub">Dibuat supaya pemesanan jelas dari awal sampai berangkat.</p>
-    <div class="tiga">
-      <div class="poin"><div class="ikon">🧾</div><h3>Rincian jelas</h3><p>Itinerary, fasilitas, dan yang tidak termasuk ditulis lengkap sebelum Anda memesan.</p></div>
-      <div class="poin"><div class="ikon">📲</div><h3>Konfirmasi lewat WhatsApp</h3><p>Setelah mengirim permintaan, tim kami menghubungi Anda untuk memastikan jadwal.</p></div>
-      <div class="poin"><div class="ikon">🔎</div><h3>Status bisa dilacak</h3><p>Setiap pesanan punya tautan sendiri untuk melihat konfirmasi dan pembayaran.</p></div>
-    </div>
-  </div>
-</section>
-
 <section class="bagian" id="cara" style="padding-top:10px">
   <div class="wadah">
     <img class="spanduk" src="img/bus.jpg" alt="Ilustrasi bus wisata menuju gunung" loading="lazy">
@@ -58,9 +56,15 @@
     <ol class="langkah">
       <li><b>Pilih paket</b><span>Buka paket yang diminati dan cek itinerary-nya.</span></li>
       <li><b>Isi permintaan</b><span>Tanggal, jumlah peserta, dan nomor WhatsApp.</span></li>
-      <li><b>Transfer DP</b><span>Rp200.000 per orang, lalu kirim bukti lewat WhatsApp.</span></li>
+      <li><b>Transfer DP</b><span><em id="dp-cara" style="font-style:normal">Sesuai ketentuan</em>, lalu kirim bukti lewat WhatsApp.</span></li>
       <li><b>Pelunasan &amp; berangkat</b><span>Lunasi H-7 dan pantau status lewat tautan pelacak.</span></li>
     </ol>
+  </div>
+</section>
+
+<section class="bagian" id="syarat" style="padding-top:10px">
+  <div class="wadah">
+    <details class="lipat"><summary>Syarat &amp; ketentuan pendaftaran</summary><p id="isi-syarat">Memuat...</p></details>
   </div>
 </section>
 
@@ -69,6 +73,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="foto.js"></script>
 <script src="lib.js"></script>
 <script>
 (async function () {
@@ -79,15 +84,63 @@
   if (!A.siap) { daftar.innerHTML = A.belumTersambung(); return; }
 
   let semua = [], filter = 'semua';
+  A.pengaturan().then((set) => {
+    A.waMelayang(set);
+    if (set.wa) { const u = document.getElementById('ubin-wa'); u.href = A.waLink(set.wa); u.target = '_blank'; u.rel = 'noopener'; }
+    if (Number(set.dpPerOrang) > 0) document.getElementById('dp-cara').textContent = A.rupiah(Number(set.dpPerOrang)) + ' per orang';
+    document.getElementById('isi-syarat').textContent = set.syarat || 'Hubungi kami lewat WhatsApp untuk ketentuan terbaru.';
+  });
+  // tanggal berangkat yang masih bisa dipesan (aturan sama dengan halaman paket)
+  const jadwalBuka = (p) => {
+    const mulai = A.tambahHari(A.hariIni(), p.hariMinimal == null ? 3 : Number(p.hariMinimal));
+    return (Array.isArray(p.jadwal) ? p.jadwal : []).filter((d) => d >= mulai).sort();
+  };
+  const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const kotakTgl = (d) => { const x = new Date(d + 'T00:00:00Z'); return '<span class="tgl-kotak"><small>' + HARI[x.getUTCDay()] + '</small><b>' + x.getUTCDate() + '</b><small>' + BULAN[x.getUTCMonth()] + '</small></span>'; };
+  const lagi = (d) => { const n = Math.round((Date.parse(d) - Date.parse(A.hariIni())) / 864e5); return n <= 0 ? 'hari ini' : n === 1 ? 'besok' : n + ' hari lagi'; };
+  // slideshow beranda: foto destinasi yang punya jadwal terbuka, menggantikan ilustrasi setelah paket dimuat
+  function geser() {
+    const slide = semua.filter((p) => jadwalBuka(p).length).map((p) => ({ p, g: A.sampul(p) })).filter((x) => x.g.kredit).slice(0, 4);
+    if (!slide.length) return;
+    const el = document.getElementById('geser'), url = (u) => encodeURI(u).replace(/'/g, '%27');
+    el.innerHTML = slide.map((x, i) => '<a class="slide' + (i ? '' : ' aktif') + '"' + (i ? ' tabindex="-1"' : '') + ' href="paket.html?id=' + encodeURIComponent(x.p.id) + '" data-bg="' + url(x.g.url) + '">' +
+      '<span class="ket"><b>' + A.esc(x.p.nama) + '</b> ' + A.rupiah(x.p.harga) + ' · Daftar →</span><span class="oleh">' + A.esc(A.kredit(x.g)) + '</span></a>').join('');
+    const s = el.querySelectorAll('.slide');
+    const muat = (n) => { s[n].style.backgroundImage = "url('" + s[n].dataset.bg + "')"; };
+    let ke = 0; muat(0); document.querySelector('.hero').classList.add('berfoto');
+    if (s.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    muat(1);
+    setInterval(() => {
+      s[ke].classList.remove('aktif'); s[ke].tabIndex = -1;
+      ke = (ke + 1) % s.length; s[ke].classList.add('aktif'); s[ke].tabIndex = 0; muat((ke + 1) % s.length);
+    }, 5000);
+  }
+  function agenda() {
+    const baris = [];
+    semua.forEach((p) => jadwalBuka(p).forEach((d) => baris.push({ d, p })));
+    baris.sort((a, b) => a.d.localeCompare(b.d) || (a.p.urutan || 0) - (b.p.urutan || 0));
+    const el = document.getElementById('agenda');
+    if (!baris.length) { el.innerHTML = '<div class="kosong">Jadwal berikutnya segera diumumkan.</div>'; return; }
+    const tampil = (n) => {
+      el.innerHTML = '<div class="agenda">' + baris.slice(0, n).map(({ d, p }) =>
+        '<a class="agenda-baris" href="paket.html?id=' + encodeURIComponent(p.id) + '&tgl=' + d + '">' + kotakTgl(d) +
+        '<span class="apa"><b>' + A.esc(p.nama) + '</b><small>' + A.esc(p.durasi || '') + ' · <em>' + lagi(d) + '</em></small></span>' +
+        '<span class="berapa">' + A.rupiah(p.harga) + '</span></a>').join('') + '</div>' +
+        (baris.length > n ? '<button class="tombol garis kecil" id="semua-jadwal">Lihat semua ' + baris.length + ' jadwal</button>' : '');
+      const b = document.getElementById('semua-jadwal'); if (b) b.onclick = () => tampil(baris.length);
+    };
+    tampil(6);
+  }
   function kartu(p) {
     const k = A.kat(p.kategori);
-    const foto = p.foto || A.sampul(p.kategori);
+    const g = A.sampul(p), foto = g.url;
     const bg = foto ? 'background-image:linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.18)),url(' + encodeURI(foto).replace(/'/g, '%27') + ')' : 'background:' + k.warna;
     return '<a class="kartu" href="paket.html?id=' + encodeURIComponent(p.id) + '">' +
-      '<div class="sampul" style="' + bg + '">' + '' + '<span class="tag">' + A.esc(k.nama) + '</span>' + (p.contoh ? '<span class="tag contoh">Contoh</span>' : '') + '</div>' +
+      '<div class="sampul" style="' + bg + '">' + '' + '<span class="tag">' + A.esc(k.nama) + '</span>' + (p.contoh ? '<span class="tag contoh">Contoh</span>' : '') + (g.ilustrasi ? '<span class="tag ilus">Ilustrasi</span>' : '') + '</div>' +
       '<div class="isi"><h3>' + A.esc(p.nama) + '</h3>' +
       '<div class="meta"><span>📍 ' + A.esc(p.lokasi || '-') + '</span><span>🕒 ' + A.esc(p.durasi || '-') + '</span></div>' +
-      '<div class="ringkas">' + A.esc(p.ringkas || '') + '</div>' +
+      '<div class="tgl-chip-baris">' + jadwalBuka(p).slice(0, 3).map((d) => '<span>' + A.esc(A.tgl(d, true).replace(/ \d{4}$/, '')) + '</span>').join('') + '</div>' +
       '<div class="harga"><div><small>mulai dari</small><br><b>' + A.rupiah(p.harga) + '</b></div><small>/ orang</small></div></div></a>';
   }
   function gambar() {
@@ -104,9 +157,10 @@
   try {
     const s = await A.db.collection('tour_packages').where('aktif', '==', true).get();
     semua = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || String(a.nama).localeCompare(String(b.nama)));
-    gambar();
+    gambar(); agenda(); geser();
   } catch (e) {
     console.error(e);
+    document.getElementById('agenda').innerHTML = '';
     daftar.innerHTML = '<div class="pesan galat">Gagal memuat paket. Coba muat ulang halaman.</div>';
   }
 })();
