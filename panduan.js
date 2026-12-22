@@ -3,97 +3,201 @@
 (function () {
   const gbr = (nama, ket) => '<figure class="pd-gbr"><img loading="lazy" src="img/panduan/' + nama + '.jpg" alt="' + ket + '"><figcaption>' + ket + '</figcaption></figure>';
   const buka = (tab, teks) => '<button class="tombol kecil garis" data-ke="' + tab + '">' + teks + ' →</button>';
+  const ke = (bab, teks) => '<button class="pd-taut" data-bab="' + bab + '">' + teks + '</button>';
   const bab = (id, judul, isi, terbuka) => '<details class="kotak pd-bab" id="pd-' + id + '"' + (terbuka ? ' open' : '') + '><summary>' + judul + '</summary><div class="pd-isi">' + isi + '</div></details>';
+  const p = (t) => '<p>' + t + '</p>';
+  const h = (t) => '<h3>' + t + '</h3>';
+  const urut = (a) => '<ol class="pd-alur">' + a.map((x) => '<li>' + x + '</li>').join('') + '</ol>';
+  const cek = (a) => '<ul class="daftar-cek">' + a.map((x) => '<li>' + x + '</li>').join('') + '</ul>';
+  const tabel = (kepala, baris) => '<div class="tabel-bungkus"><table class="tabel"><thead><tr>' + kepala.map((k) => '<th>' + k + '</th>').join('') + '</tr></thead><tbody>' +
+    baris.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  const info = (t) => '<div class="pesan info">' + t + '</div>';
+  const awas = (t) => '<div class="pesan galat">' + t + '</div>';
+  const pesanContoh = (judul, t) => '<div class="pd-pesan"><small>' + judul + '</small>' + t + '</div>';
+  const lencana = (k, t) => '<span class="lencana ' + k + '">' + t + '</span>';
+  const tanya = (q, j) => '<div class="pd-tanya"><h3>' + q + '</h3>' + j + '</div>';
 
   const BAB = [
-    ['alur', 'Alur singkat dari awal sampai selesai',
-      '<ol class="pd-alur">' +
-      '<li><b>Tamu</b> mendaftar di situs. Rekening <b>belum</b> ditampilkan.</li>' +
-      '<li><b>Admin</b> membuka pesanan dan mengecek sisa kursi.</li>' +
-      '<li><b>Admin</b> menekan <em>Kursi ada, minta DP</em>. WhatsApp terbuka berisi nominal DP dan rekening, tinggal kirim.</li>' +
-      '<li><b>Tamu</b> transfer dan mengirim bukti.</li>' +
-      '<li><b>Admin</b> cek mutasi bank, isi <em>Sudah dibayar</em>, pilih <em>DP diterima</em>, <em>Simpan</em>, lalu kabari.</li>' +
-      '<li>Paling lambat H-7: tamu melunasi, admin ubah status ke <em>Lunas</em>.</li>' +
-      '<li>Sepulang trip: ubah status ke <em>Selesai</em>.</li></ol>' +
-      '<div class="pesan info">Situs <b>tidak</b> mengecek rekening. Sisa kursi hanya dihitung bila kuota diisi di Paket Tour, dan pendaftar lewat chat tidak ikut terhitung.</div>'],
+    ['alur', 'Mulai di sini: alur dari daftar sampai berangkat',
+      p('Situs ini menerima pendaftaran. <b>Keputusan dan uang tetap di tangan Anda.</b> Tamu tidak diberi rekening sebelum Anda memastikan kursinya ada.') +
+      tabel(['Siapa', 'Yang dilakukan', 'Status'], [
+        ['1. Tamu', 'Mengisi form pendaftaran. Rekening belum tampil.', lencana('baru', 'Baru')],
+        ['2. Anda', 'Cek kursi, tekan <em>Kursi ada, minta DP</em>, lalu kirim WhatsApp.', lencana('dikonfirmasi', 'Dikonfirmasi')],
+        ['3. Tamu', 'Transfer DP dan mengirim bukti.', lencana('dikonfirmasi', 'Dikonfirmasi')],
+        ['4. Anda', 'Cek mutasi, isi <em>Sudah dibayar</em>, pilih <em>DP diterima</em>, <em>Simpan</em>.', lencana('dp', 'DP masuk')],
+        ['5. Tamu', 'Melunasi sebelum batas di syarat.', lencana('dp', 'DP masuk')],
+        ['6. Anda', 'Isi <em>Sudah dibayar</em> sebesar total, pilih <em>Lunas</em>, <em>Simpan</em>.', lencana('lunas', 'Lunas')],
+        ['7. Anda', 'Sepulang trip, pilih <em>Selesai</em>.', lencana('selesai', 'Selesai')]]) +
+      h('Tiga hal yang wajib diingat') +
+      cek(['Situs <b>tidak</b> mengecek rekening. Uang dianggap masuk hanya setelah Anda melihatnya di mutasi.',
+        'WhatsApp <b>tidak terkirim otomatis</b>. Pesannya sudah terisi, Anda yang menekan kirim.',
+        'Perubahan di panel pesanan hilang kalau belum menekan <b>Simpan</b>.'])],
 
-    ['harian', 'Rutinitas harian (5 menit)',
-      '<ul class="daftar-cek">' +
-      '<li>Buka tab Pesanan. Angka di samping nama tab adalah pesanan baru yang belum diproses.</li>' +
-      '<li>Pesanan baru: cek kursi, lalu minta DP.</li>' +
-      '<li>Cocokkan bukti transfer di WhatsApp dengan mutasi BCA.</li>' +
-      '<li>Lihat filter <em>Menunggu DP</em> dan ingatkan tamu yang belum transfer.</li>' +
-      '<li>Buka tab Kalender untuk melihat siapa yang berangkat minggu ini dan siapa yang belum lunas.</li></ul>' +
+    ['harian', 'Rutinitas harian (sekitar 5 menit)',
+      h('Pagi') +
+      urut(['Buka tab <b>Pesanan</b>. Angka merah kecil di nama tab adalah pesanan baru.', 'Proses semua pesanan baru: cek kursi, lalu minta DP.', 'Buka filter <b>Menunggu DP</b>. Ingatkan tamu yang belum transfer.']) +
+      h('Setiap ada bukti transfer') +
+      urut(['Cocokkan bukti dengan <b>mutasi bank</b>, bukan hanya gambar kiriman tamu.', 'Catat di pesanan tamu, <b>Simpan</b>, lalu kabari.']) +
+      h('Seminggu sekali') +
+      cek(['Buka <b>Kalender</b>. Siapa yang berangkat minggu depan dan belum lunas?', 'Buka filter <b>Lunas</b> dan tandai <em>Selesai</em> untuk trip yang sudah pulang.', 'Cek jadwal tiap paket, jangan sampai habis tanpa tanggal baru.']) +
       buka('pesanan', 'Buka Pesanan')],
 
-    ['masuk', '1. Masuk dan keluar',
-      '<p>Buka alamat situs ditambah <code>/admin.html</code>, lalu isi email dan kata sandi admin.</p>' + gbr('masuk', 'Halaman masuk admin') +
-      '<p>Setelah selesai di komputer atau HP bersama, tekan <b>Keluar</b> di kanan atas. Kalau lupa kata sandi, hubungi pembuat aplikasi.</p>'],
+    ['masuk', 'Masuk dan keluar',
+      p('Buka alamat situs ditambah <code>/admin.html</code>, lalu isi email dan kata sandi admin. Bisa dari HP maupun komputer.') + gbr('masuk', 'Halaman masuk admin') +
+      cek(['Di HP, pilih menu browser lalu <b>Tambahkan ke layar utama</b> supaya dasbor bisa dibuka seperti aplikasi.',
+        'Di HP atau komputer pinjaman, tekan <b>Keluar</b> di kanan atas setelah selesai.',
+        'Jangan menulis kata sandi di chat. Untuk mengganti atau memulihkannya, hubungi pembuat aplikasi.'])],
 
-    ['ringkas', '2. Membaca layar Pesanan',
-      '<p>Empat kotak di atas adalah ringkasan. Di bawahnya ada filter status, kolom cari, dan daftar pesanan.</p>' + gbr('ringkasan', 'Ringkasan, filter, dan daftar pesanan') +
-      '<ul class="daftar-cek"><li><b>Pesanan baru</b>: belum diproses.</li><li><b>Menunggu DP</b>: sudah dikonfirmasi, DP belum dicatat.</li>' +
-      '<li><b>Berangkat 7 hari ke depan</b>: jumlah pesanan (bukan jumlah orang) yang sudah diproses.</li><li><b>Belum dibayar</b>: total sisa tagihan pesanan yang sudah diproses.</li></ul>' +
-      '<p>Di daftar, <b>2D 1A</b> artinya 2 dewasa dan 1 anak. Ketuk satu pesanan untuk membukanya.</p>'],
+    ['ringkas', 'Membaca layar Pesanan',
+      gbr('ringkasan', 'Ringkasan, filter, dan daftar pesanan') +
+      tabel(['Kotak ringkasan', 'Artinya'], [
+        ['Pesanan baru', 'Belum Anda proses.'], ['Menunggu DP', 'Permintaan DP sudah dibuat, uang belum dicatat.'],
+        ['Berangkat 7 hari ke depan', 'Jumlah <b>pesanan</b> (bukan orang) yang sudah diproses.'], ['Belum dibayar', 'Total sisa tagihan pesanan yang sudah diproses.']]) +
+      h('Filter di bawah ringkasan') +
+      tabel(['Filter', 'Isinya'], [
+        ['Aktif', 'Baru, Dikonfirmasi, DP masuk, dan Lunas. Ini tampilan awal.'], ['Baru', 'Perlu segera ditangani.'], ['Menunggu DP', 'Perlu diingatkan.'],
+        ['DP masuk', 'Perlu ditagih pelunasannya.'], ['Lunas', 'Siap berangkat.'], ['Selesai', 'Sudah berangkat dan pulang.'], ['Ditolak/Batal', 'Tidak jadi.'], ['Semua', 'Seluruh pesanan.']]) +
+      h('Mencari pesanan') +
+      p('Kolom cari mencocokkan nama, nomor WhatsApp, atau paket.') +
+      awas('Pencarian hanya di filter yang sedang dipilih. Pilih <b>Semua</b> dulu. Nomor tersimpan dengan awalan 62, jadi ketik tanpa angka 0 di depan, misalnya <code>8123456</code>.') +
+      p('Di daftar, <b>2D 1A</b> artinya 2 dewasa dan 1 anak. Ketuk satu pesanan untuk membukanya. Panel ditutup dengan ✕ atau mengetuk area gelap di luarnya.')],
 
-    ['proses', '3. Memproses pesanan',
-      '<p>Panel di kanan menampilkan data tamu.</p>' + gbr('detail', 'Data tamu di panel pesanan') +
-      '<p><b>Langkah pertama: cek kursi, lalu minta DP.</b> Nominal DP terisi otomatis dan boleh diubah. Kalau penuh, tekan <em>Kursi penuh</em>.</p>' + gbr('mintadp', 'Cek kursi lalu minta DP') +
-      '<p><b>Langkah kedua, setelah bukti transfer masuk:</b></p>' + gbr('proses', 'Status, pembayaran, pesan, dan catatan') +
-      '<ul class="daftar-cek"><li><b>Status</b>: tahap pesanan saat ini.</li>' +
-      '<li><b>Total final</b>: isi hanya bila harga berbeda dari perkiraan, misalnya ada diskon atau tambahan.</li>' +
-      '<li><b>DP diminta</b>: kosongkan untuk memakai DP standar per orang.</li>' +
-      '<li><b>Sudah dibayar</b>: jumlah <em>semua</em> uang yang sudah masuk, bukan hanya transfer terakhir.</li>' +
-      '<li><b>Pesan untuk tamu</b>: terlihat oleh tamu, misalnya jam dan titik kumpul.</li>' +
-      '<li><b>Catatan internal</b>: hanya admin yang bisa membaca.</li></ul>' +
-      '<div class="pesan info">Perubahan baru tersimpan setelah tombol <b>Simpan</b> ditekan.</div>'],
+    ['minta', 'Langkah 1: cek kursi lalu minta DP',
+      p('Buka pesanan berstatus <b>Baru</b>. Bagian atas berisi data tamu.') + gbr('detail', 'Data tamu di panel pesanan') +
+      p('Di bawahnya ada kotak <b>Cek kursi, lalu minta DP</b>.') + gbr('mintadp', 'Kotak cek kursi') +
+      tabel(['Baris', 'Artinya'], [
+        ['Sudah disetujui di tanggal ini', 'Orang lain di paket dan tanggal yang sama berstatus Dikonfirmasi, DP masuk, atau Lunas.'],
+        ['Pendaftar lain belum diproses', 'Pesanan Baru lain di tanggal yang sama. Dahulukan yang mendaftar lebih awal.'],
+        ['Permintaan ini', 'Jumlah orang di pesanan yang sedang dibuka.'],
+        ['Kuota kursi', 'Muncul bila kuota diisi di Paket Tour. Bila belum, hitung manual.']]) +
+      urut(['Pastikan kursi ada, termasuk peserta yang mendaftar di luar situs.', 'Periksa <b>DP yang diminta</b>. Sudah terisi otomatis dan boleh diubah.',
+        'Tekan <b>✅ Kursi ada, minta DP</b>. Status langsung tersimpan sebagai Dikonfirmasi dan WhatsApp terbuka.', 'Di WhatsApp, baca sekali lagi lalu <b>kirim</b>.']) +
+      pesanContoh('Contoh pesan yang terisi otomatis', 'Halo Dewi, kursi untuk Open Trip Bromo tanggal … (2 orang) TERSEDIA ✅<br>Total: Rp 750.000<br>Mohon transfer DP <b>Rp 400.000</b> agar tempat terkunci.<br>Transfer ke (bank, nomor, dan nama rekening dari Pengaturan)<br>Cantumkan nama pemesan di berita transfer, lalu kirim buktinya ke chat ini.<br>Tiket &amp; status: (tautan pesanan tamu)') +
+      h('Kalau kursinya penuh') +
+      p('Tekan <b>Kursi penuh</b>. Status menjadi <em>Tidak dapat diproses</em> dan WhatsApp terbuka berisi permohonan maaf serta tawaran tanggal lain.') +
+      h('Kalau pesan WhatsApp belum terkirim atau DP ingin diubah') +
+      p('Buka lagi pesanan itu, sesuaikan nominalnya di kotak yang sama, lalu tekan <b>Kirim ulang permintaan DP</b>.') +
+      awas('Kalau harga berbeda (diskon atau biaya tambahan), isi <b>Total final</b> dan <b>Simpan dulu</b> sebelum meminta DP. Tombol minta DP memakai total yang sudah tersimpan. Lihat ' + ke('harga', 'Harga khusus') + '.') +
+      info('Tombol tetap bisa ditekan walau melebihi kuota. Peringatan merah hanya mengingatkan, keputusannya tetap di Anda.')],
 
-    ['wa', '4. Memberi kabar lewat WhatsApp',
+    ['bayar', 'Langkah 2: mencatat DP dan pelunasan',
+      p('Setelah uang terlihat di mutasi, buka pesanan tamu dan turun ke kotak <b>Proses pesanan</b>.') + gbr('proses', 'Status, pembayaran, pesan, dan catatan') +
+      tabel(['Isian', 'Cara mengisi'], [
+        ['Status', 'Tahap pesanan saat ini.'], ['Total final', 'Isi hanya bila harga berbeda dari perkiraan.'], ['DP diminta', 'Kosong = DP standar.'],
+        ['Sudah dibayar', '<b>Jumlah semua uang</b> yang sudah masuk, bukan hanya transfer terakhir.'], ['Pesan untuk tamu', 'Tampil di halaman tamu. Contoh: jam dan titik kumpul.'], ['Catatan internal', 'Hanya admin yang bisa membaca. Contoh: tanggal dan pengirim transfer.']]) +
+      h('Contoh: total Rp 750.000 untuk 2 orang') +
+      tabel(['Kejadian', 'Anda isi', 'Tamu melihat'], [
+        ['Permintaan DP dikirim', 'Sudah dibayar <b>0</b><br>Dikonfirmasi', 'BELUM DIBAYAR'], ['Transfer DP Rp 400.000', 'Sudah dibayar <b>400000</b><br>DP diterima', 'DP DIBAYAR'],
+        ['Transfer sisa Rp 350.000', 'Sudah dibayar <b>750000</b>, bukan 350000<br>Lunas', 'LUNAS']]) +
+      urut(['Isi <b>Sudah dibayar</b>.', 'Pilih <b>Status</b> yang sesuai.', 'Tekan <b>Simpan</b>.', 'Buka lagi pesanan itu, tekan <b>WhatsApp tamu</b>, lalu kirim.']) +
+      awas('Cap LUNAS di tiket dan invoice dihitung dari angka <b>Sudah dibayar</b>, bukan dari status. Status Lunas dengan angka yang belum penuh akan tampil salah di tamu.') +
+      info('Salah ketik? Ganti angkanya lalu Simpan lagi. Setiap penyimpanan tercatat di Riwayat.')],
+
+    ['harga', 'Harga khusus: diskon atau biaya tambahan',
+      urut(['Buka pesanan, isi <b>Total final</b> dengan harga keseluruhan yang disepakati, bukan besar diskonnya.', 'Tulis alasannya di <b>Catatan internal</b>.', 'Tekan <b>Simpan</b>.', 'Buka lagi, baru minta DP atau kirim WhatsApp.']) +
+      p('Invoice tamu otomatis menampilkan baris <b>Potongan</b> atau <b>Tambahan</b>. Mengosongkan Total final mengembalikan harga ke perkiraan awal.')],
+
+    ['ubah', 'Mengubah tanggal, peserta, atau nomor WhatsApp',
+      p('Buka pesanannya, lalu ketuk <b>Ubah data pesanan</b>.') + gbr('ubah', 'Kotak ubah data pesanan') +
+      urut(['Ganti tanggal, jumlah dewasa atau anak, atau nomor WhatsApp.', 'Baca keterangan biru. Di situ tertulis apa saja yang ikut berubah.', 'Tekan <b>Simpan perubahan data</b>.', 'Kabari tamu. Untuk pesanan Dikonfirmasi, tekan <b>Kirim ulang permintaan DP</b>. Untuk status lain, tekan <b>WhatsApp tamu</b>.']) +
+      tabel(['Perubahan', 'Yang terjadi otomatis'], [
+        ['Jumlah peserta', 'Total dihitung ulang memakai harga saat tamu mendaftar.'],
+        ['Peserta, belum ada uang masuk', 'DP kembali ke hitungan standar.'],
+        ['Peserta bertambah pada pesanan Lunas', 'Status turun ke DP diterima karena ada kekurangan.'],
+        ['Pesanan dengan Total final khusus', 'Total <b>tidak</b> dihitung ulang. Sesuaikan sendiri.'],
+        ['Tanggal', 'Muncul peringatan bila di luar jadwal paket, sudah lewat, atau melebihi kuota. Tetap bisa disimpan.']]) +
+      info('Nama tamu dan paket tidak bisa diubah. Untuk pindah paket, minta tamu mendaftar lagi. Setiap perubahan tercatat di Riwayat.') +
+      awas('Simpan dulu isian di kotak <b>Proses pesanan</b> sebelum mengubah data. Panel dimuat ulang setelah data disimpan.')],
+
+    ['wa', 'Memberi kabar lewat WhatsApp',
       gbr('tombol', 'Tombol Simpan, WhatsApp tamu, dan Lihat sebagai tamu') +
-      '<ol class="pd-alur"><li>Pilih status dan isi angkanya.</li><li>Tekan <b>Simpan</b>, lalu buka lagi pesanan itu.</li><li>Tekan <b>WhatsApp tamu</b>. Pesan sudah terisi sesuai status.</li><li>Periksa isinya, lalu kirim dari WhatsApp. Pesan tidak terkirim otomatis.</li></ol>' +
-      '<p><b>Lihat sebagai tamu</b> membuka halaman yang dilihat tamu.</p>'],
+      p('Isi pesan mengikuti status yang sedang dipilih:') +
+      tabel(['Status', 'Isi pesan'], [
+        ['Menunggu konfirmasi', 'Ucapan terima kasih, memastikan tanggal dan jumlah peserta, tautan pesanan.'], ['Dikonfirmasi', 'Kursi tersedia, total, nominal DP, rekening, tautan.'],
+        ['DP diterima', 'DP sudah diterima, sisa yang harus dilunasi, tautan.'], ['Lunas', 'Pembayaran lunas, tanggal berangkat, tautan.'], ['Selesai', 'Ucapan terima kasih.'],
+        ['Tidak dapat diproses', 'Permohonan maaf dan tawaran tanggal atau paket lain.'], ['Dibatalkan', 'Pemberitahuan batal dan tautan.']]) +
+      cek(['Tekan <b>Simpan</b> dulu supaya isi pesan sama dengan yang dilihat tamu.', 'Pesan boleh ditambah di WhatsApp, misalnya titik kumpul.', '<b>Lihat sebagai tamu</b> membuka halaman milik tamu itu.'])],
 
-    ['status', '5. Arti setiap status',
-      '<div class="tabel-bungkus"><table class="tabel"><thead><tr><th>Status</th><th>Kapan dipakai</th></tr></thead><tbody>' +
-      [['baru', 'Menunggu konfirmasi', 'Otomatis saat tamu mengirim form.'], ['dikonfirmasi', 'Dikonfirmasi', 'Kursi tersedia, permintaan DP sudah dikirim, uang belum masuk.'], ['dp', 'DP diterima', 'DP sudah masuk di rekening.'],
-        ['lunas', 'Lunas', 'Semua pembayaran sudah masuk.'], ['selesai', 'Selesai', 'Trip sudah dijalankan.'], ['ditolak', 'Tidak dapat diproses', 'Kuota penuh atau trip tidak jalan. Bila tamu sudah transfer, atur pengembaliannya.'], ['dibatalkan', 'Dibatalkan', 'Tamu batal. Sesuai ketentuan, DP hangus atau tamu mencari pengganti.']]
-        .map((r) => '<tr><td><span class="lencana ' + r[0] + '">' + r[1] + '</span></td><td>' + r[2] + '</td></tr>').join('') + '</tbody></table></div>'],
+    ['status', 'Arti status dan apa yang dilihat tamu',
+      tabel(['Status', 'Kapan dipakai', 'Tamu melihat'], [
+        [lencana('baru', 'Menunggu konfirmasi'), 'Otomatis saat tamu mendaftar.', 'Diminta menunggu dan jangan transfer dulu.'],
+        [lencana('dikonfirmasi', 'Dikonfirmasi'), 'Kursi ada, DP diminta.', 'Kotak Transfer DP, rekening, tombol simpan kalender.'],
+        [lencana('dp', 'DP diterima'), 'DP sudah masuk mutasi.', 'Kotak Pelunasan dan rekening.'],
+        [lencana('lunas', 'Lunas'), 'Semua sudah dibayar.', 'Tiket tanpa rekening.'],
+        [lencana('selesai', 'Selesai'), 'Trip sudah dijalankan.', 'Ucapan terima kasih.'],
+        [lencana('ditolak', 'Tidak dapat diproses'), 'Penuh atau trip tidak jalan.', 'Permintaan tidak dapat dilayani.'],
+        [lencana('dibatalkan', 'Dibatalkan'), 'Tamu batal.', 'Pesanan dibatalkan.']]) +
+      info('Bila tamu sudah transfer lalu trip tidak jalan, pengembalian uang Anda atur langsung. Situs tidak memindahkan uang.')],
 
-    ['kalender', '6. Kalender keberangkatan',
-      '<p>Pilih bulan. Pesanan dikelompokkan per tanggal beserta jumlah peserta. Gunakan untuk mengecek kuota sebelum menerima pesanan.</p>' + gbr('kalender', 'Kalender keberangkatan') +
-      '<div class="pesan info">Jumlah peserta di sini termasuk pesanan baru yang belum membayar. Lihat label di tiap nama. Pendaftar yang tidak lewat situs tidak ikut terhitung.</div>' + buka('kalender', 'Buka Kalender')],
+    ['kalender', 'Kalender keberangkatan',
+      p('Pilih bulan. Pesanan dikelompokkan per tanggal beserta jumlah peserta. Ketuk nama untuk membuka pesanannya.') + gbr('kalender', 'Kalender keberangkatan') +
+      cek(['Jumlah peserta <b>termasuk pesanan baru</b> yang belum membayar. Lihat label di tiap nama.', 'Pesanan Selesai, Ditolak, dan Dibatalkan tidak ditampilkan.', 'Pendaftar yang tidak lewat situs tidak ikut terhitung.']) +
+      buka('kalender', 'Buka Kalender')],
 
-    ['paket', '7. Mengelola paket dan jadwal',
+    ['paket', 'Mengelola paket dan jadwal',
       gbr('paket', 'Daftar paket') +
-      '<ul class="daftar-cek"><li>Tombol <b>Tayang / Disembunyikan</b> mengatur apakah paket terlihat di situs.</li><li><b>Ubah</b> membuka isi paket. <b>+ Paket baru</b> membuat paket.</li></ul>' +
+      p('Tombol <b>Tayang / Disembunyikan</b> mengatur apakah paket terlihat tamu. <b>Ubah</b> membuka isi paket. <b>+ Paket baru</b> membuat paket. Paket tidak dihapus, cukup disembunyikan.') +
       gbr('formpaket', 'Form paket') +
-      '<ul class="daftar-cek"><li><b>Jadwal berangkat</b> ditulis tahun-bulan-tanggal, contoh <code>2027-01-09</code>. Beberapa tanggal dipisah koma.</li>' +
-      '<li><b>Foto sampul</b> berupa alamat gambar yang diawali <code>https://</code>. Kalau kosong, dipakai gambar bawaan sesuai nama destinasi (foto Bromo, Bali, Ijen, dan lainnya).</li>' +
-      '<li><b>Itinerary</b>: satu hari per baris, contoh <code>Hari pertama | Penjemputan dan perjalanan</code>.</li>' +
-      '<li><b>Maks. peserta per pesanan</b> membatasi satu pendaftaran.</li><li><b>Kuota kursi per keberangkatan</b> dipakai untuk menghitung sisa kursi saat meminta DP.</li></ul>' +
-      '<div class="pesan galat">Jangan mengosongkan jadwal pada paket open trip yang tayang. Kalau kosong, tamu bebas memilih tanggal apa saja. Bila semua tanggal sudah lewat, form pemesanan tertutup sampai tanggal baru diisi.</div>' +
-      '<p><b>Setiap ganti bulan:</b> buka tiap paket, ganti jadwal dan harga sesuai brosur baru, lalu sembunyikan paket yang tidak jalan.</p>' + buka('paket', 'Buka Paket Tour')],
+      tabel(['Isian', 'Penjelasan'], [
+        ['Nama paket', 'Minimal 3 huruf.'], ['Kategori, lokasi, durasi', 'Tampil di kartu paket.'],
+        ['Maks. peserta per pesanan', 'Batas orang dalam satu pendaftaran.'], ['Kuota kursi per keberangkatan', 'Jumlah kursi tiap tanggal. 0 = tidak dihitung.'],
+        ['Harga dewasa / anak', 'Angka saja, tanpa titik.'], ['Pesan minimal H-', 'Berapa hari paling lambat sebelum berangkat tamu boleh mendaftar.'],
+        ['Urutan tampil', 'Angka kecil tampil lebih dulu.'], ['Foto sampul', 'Alamat gambar diawali <code>https://</code>. Kosong = gambar bawaan sesuai destinasi.'],
+        ['Ringkasan, deskripsi', 'Penjelasan paket.'], ['Itinerary', 'Satu hari per baris: <code>Hari pertama | Penjemputan dan perjalanan</code>.'],
+        ['Sudah / belum termasuk', 'Satu butir per baris.'], ['Jadwal berangkat', 'Tahun-bulan-tanggal, contoh <code>2027-01-09</code>. Beberapa tanggal dipisah koma atau baris.']]) +
+      awas('Jangan mengosongkan jadwal pada open trip yang tayang. Kalau kosong, tamu bebas memilih tanggal apa saja. Bila semua tanggal sudah lewat, form pemesanan tertutup.') +
+      h('Daftar kerja setiap brosur baru') +
+      urut(['Buka tiap paket yang jalan, ganti <b>jadwal</b> dan <b>harga</b>.', 'Isi <b>kuota kursi</b>.', 'Sembunyikan paket yang tidak jalan.', 'Tekan <b>Simpan paket</b>.', 'Buka situs lewat tombol <b>Situs</b> dan cek tampilannya seperti tamu.']) +
+      info('Mengubah harga tidak mengubah pesanan yang sudah masuk.') +
+      buka('paket', 'Buka Paket Tour')],
 
-    ['atur', '8. Pengaturan',
-      '<p>Nomor WhatsApp, rekening, besar DP, dan syarat diambil dari sini. Cek ulang nomor rekening setiap kali mengubahnya.</p>' + gbr('pengaturan', 'Pengaturan usaha dan pembayaran') +
-      '<p><b>DP per orang</b> dipakai bila diisi. Isi 0 untuk memakai DP persen. Tulisan DP di situs ikut berubah otomatis.</p>' + buka('pengaturan', 'Buka Pengaturan')],
+    ['atur', 'Pengaturan: WhatsApp, rekening, DP, syarat',
+      gbr('pengaturan', 'Pengaturan usaha dan pembayaran') +
+      tabel(['Isian', 'Dipakai untuk'], [
+        ['WhatsApp admin', 'Semua tombol chat di situs. Salah nomor berarti pesan tamu nyasar.'], ['Bank, nomor rekening, atas nama', 'Halaman tamu, invoice, dan pesan permintaan DP.'],
+        ['DP per orang', 'Dipakai bila lebih dari 0.'], ['DP bawaan (%)', 'Dipakai bila DP per orang 0.'], ['Syarat &amp; ketentuan', 'Tampil di halaman paket dan tiket. Tulis batas pelunasan dan aturan batal di sini.']]) +
+      awas('Setelah mengubah rekening, cocokkan angkanya dengan buku tabungan sebelum menekan Simpan.') + buka('pengaturan', 'Buka Pengaturan')],
 
-    ['riwayat', '9. Riwayat perubahan',
-      '<p>Mencatat siapa mengubah apa dan kapan. Berguna bila ada selisih pembayaran.</p>' + gbr('riwayat', 'Riwayat perubahan') + buka('riwayat', 'Buka Riwayat')],
+    ['riwayat', 'Riwayat perubahan',
+      p('Mencatat waktu, admin, dan tindakan, yaitu perubahan status dan pembayaran, paket, serta pengaturan. Berguna saat ada selisih pembayaran. Yang ditampilkan 100 catatan terakhir.') + gbr('riwayat', 'Riwayat perubahan') + buka('riwayat', 'Buka Riwayat')],
 
-    ['tamu', '10. Yang dilihat tamu',
-      '<p>Pahami ini supaya mudah memandu tamu lewat WhatsApp.</p>' + gbr('tamu-kartu', 'Tamu memilih paket') + gbr('tamu-form', 'Tamu mendaftar dalam tiga langkah') + gbr('tamu-bayar', 'Setelah admin meminta DP: rekening tampil') + gbr('tamu-tiket', 'E-tiket tamu, bisa diunduh sebagai invoice') +
-      '<p>Tamu tidak perlu akun. Setiap pesanan punya tautan sendiri. Kalau tamu kehilangan tautannya, buka pesanannya, tekan <b>Lihat sebagai tamu</b>, lalu kirim alamat halaman itu.</p>'],
+    ['tamu', 'Yang dilihat tamu (untuk memandu lewat chat)',
+      urut(['Tamu memilih paket di halaman depan.']) + gbr('tamu-kartu', 'Memilih paket') +
+      urut(['Mengisi tiga langkah: tanggal dan peserta, data diri, lalu periksa.']) + gbr('tamu-form', 'Form pendaftaran') +
+      urut(['Mendapat tiket berstatus Menunggu konfirmasi, tanpa rekening.']) + gbr('tamu-tunggu', 'Tiket sebelum dikonfirmasi') +
+      urut(['Setelah Anda meminta DP, rekening tampil di halaman yang sama.']) + gbr('tamu-bayar', 'Petunjuk transfer DP') + gbr('tamu-tiket', 'E-tiket tamu') +
+      cek(['Tamu tidak perlu akun. Setiap pesanan punya tautan sendiri.', 'Tamu bisa <b>Unduh invoice</b>, menyimpan ke kalender, dan membaca syarat.',
+        'Halaman tamu tidak berubah sendiri saat terbuka. Minta tamu memuat ulang.', 'Tautan hilang? Buka pesanannya, tekan <b>Lihat sebagai tamu</b>, salin alamat halamannya, lalu kirim hanya ke tamu itu.'])],
 
-    ['soal', 'Bila ada kendala',
-      '<p><b>Tamu minta pindah tanggal (maksimal H-7).</b> Tanggal pesanan tidak bisa diubah. Minta tamu mengisi form baru, catat uangnya di pesanan baru, lalu ubah pesanan lama ke <em>Dibatalkan</em> dan tulis alasannya di catatan internal. Kosongkan <em>Sudah dibayar</em> di pesanan lama supaya tidak terhitung dua kali.</p>' +
-      '<p><b>Kuota sudah penuh.</b> Hapus tanggal itu dari jadwal paket. Kalau itu satu-satunya tanggal, sembunyikan paketnya.</p>' +
-      '<p><b>Tamu daftar lewat chat.</b> Bantu isi form di situs memakai nama dan nomor mereka, supaya ikut tercatat.</p>' +
-      '<p><b>Pesanan percobaan atau iseng.</b> Pesanan tidak bisa dihapus. Ubah statusnya ke <em>Tidak dapat diproses</em>.</p>' +
-      '<p><b>Halaman terlihat lama atau aneh.</b> Di komputer tekan Ctrl+F5. Di HP tutup tab lalu buka lagi.</p>']
+    ['soal', 'Tanya jawab bila ada kendala',
+      tanya('WhatsApp tidak terbuka setelah menekan tombol', p('Status sudah tersimpan. Browser menahan jendela baru. Buka lagi pesanan itu, lalu tekan <b>WhatsApp tamu</b>. Agar tidak terulang, izinkan pop-up untuk situs ini.')) +
+      tanya('WhatsApp terbuka tetapi nomornya tidak terdaftar', p('Tamu salah mengetik nomor. Betulkan lewat ' + ke('ubah', 'Ubah data pesanan') + ', lalu kirim lagi pesannya.')) +
+      tanya('Tamu belum juga transfer', p('Buka pesanan, tekan <b>Kirim ulang permintaan DP</b>. Bila tetap tidak ada kabar sampai batas yang Anda tentukan, ubah ke <em>Dibatalkan</em> supaya kursinya terbuka lagi.')) +
+      tanya('Tamu minta pindah tanggal', p('Periksa dulu batasnya di syarat dan kursi di tanggal baru, lalu pakai ' + ke('ubah', 'Ubah data pesanan') + '. Uang yang sudah masuk tetap tercatat.')) +
+      tanya('Jumlah peserta berubah', p('Pakai ' + ke('ubah', 'Ubah data pesanan') + '. Bila tamu jadi kelebihan bayar, atur pengembaliannya langsung.')) +
+      tanya('Tamu mendaftar dua kali', p('Proses satu saja. Ubah yang lain ke <em>Tidak dapat diproses</em> dan catat bahwa itu ganda.')) +
+      tanya('Kuota sudah penuh', p('Hapus tanggal itu dari jadwal paket. Kalau itu satu-satunya tanggal, sembunyikan paketnya.')) +
+      tanya('Tamu mendaftar lewat chat atau datang langsung', p('Bantu isi form di situs memakai nama dan nomor tamu, supaya ikut terhitung.')) +
+      tanya('Pesanan percobaan atau iseng', p('Pesanan tidak bisa dihapus. Ubah ke <em>Tidak dapat diproses</em>. Tidak perlu mengirim WhatsApp.')) +
+      tanya('Halaman terlihat lama atau aneh', p('Di komputer tekan Ctrl+F5. Di HP tutup tab lalu buka lagi. Periksa juga sambungan internet.')) +
+      tanya('Tidak bisa masuk', p('Periksa huruf besar dan kecil pada kata sandi. Bila tetap gagal, hubungi pembuat aplikasi.'))]
   ];
 
-  window.APT_PANDUAN = () => '<div class="pd"><div class="kotak"><h2>Panduan admin</h2><p>Ketuk judul untuk membuka. Mulai dari <b>Alur singkat</b>.</p>' +
+  window.APT_PANDUAN = () => '<div class="pd"><div class="kotak"><h2>Panduan admin</h2><p>Baru pertama kali? Baca <b>Mulai di sini</b>, lalu <b>Langkah 1</b> dan <b>Langkah 2</b>. Lainnya dibuka saat perlu.</p>' +
+    '<div class="alat"><input type="search" id="pd-cari" placeholder="Cari di panduan, misalnya: diskon, kuota, lunas"></div>' +
     '<div class="chip-baris pd-daftar">' + BAB.map((b) => '<button class="chip" data-bab="' + b[0] + '">' + b[1] + '</button>').join('') + '</div></div>' +
+    '<div class="kosong" id="pd-nihil" hidden>Tidak ditemukan. Coba kata yang lebih pendek.</div>' +
     BAB.map((b, i) => bab(b[0], b[1], b[2], i === 0)).join('') + '</div>';
+
+  // saring bab menurut kata yang diketik; bab yang cocok langsung dibuka
+  window.APT_PANDUAN_CARI = (akar, teks) => {
+    const kata = teks.trim().toLowerCase();
+    let ada = 0;
+    akar.querySelectorAll('.pd-bab').forEach((d, i) => {
+      const cocok = !kata || d.textContent.toLowerCase().includes(kata);
+      d.hidden = !cocok; d.open = kata ? cocok : i === 0;
+      if (cocok) ada++;
+    });
+    akar.querySelector('#pd-nihil').hidden = ada > 0;
+  };
 })();

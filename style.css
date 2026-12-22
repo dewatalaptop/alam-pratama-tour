@@ -186,6 +186,18 @@ a.kartu:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(20,36,
 .pd-isi .pesan { margin: 0; }
 .pd-isi > .daftar-cek, .pd-isi > .tabel-bungkus, .pd-isi > .pesan { justify-self: stretch; }
 .pd-isi code { background: var(--hijau-muda); padding: 1px 6px; border-radius: 6px; font-size: .88em; overflow-wrap: anywhere; }
+.pd-isi > .pd-tanya, .pd-isi > .pd-pesan { justify-self: stretch; }
+.pd-isi h3 { font-size: .98rem; margin-top: 4px; }
+.pd-pesan { background: #e7f8ea; border-radius: 4px 14px 14px 14px; padding: 12px 14px; font-size: .9rem; }
+.pd-pesan small { display: block; font-weight: 800; color: var(--redup); margin-bottom: 6px; }
+.pd-tanya { border-bottom: 1px solid var(--garis); padding-bottom: 10px; display: grid; gap: 4px; }
+.pd-taut { border: 0; background: none; padding: 0; font: inherit; font-weight: 800; text-decoration: underline; color: inherit; cursor: pointer; }
+.ubah-data summary { cursor: pointer; font-weight: 900; color: var(--hijau-tua); }
+.ubah-data .grid-form { margin-top: 12px; }
+.ubah-data .pesan { margin: 0 0 10px; }
+.pd table.tabel { font-size: .85rem; }
+.pd table.tabel th, .pd table.tabel td { padding: 8px; white-space: normal; overflow-wrap: anywhere; }
+.pd table.tabel .lencana { white-space: normal; overflow-wrap: normal; }
 .pd-alur { padding-left: 22px; display: grid; gap: 6px; }
 .pd-gbr { border: 1.5px solid var(--garis); border-radius: 14px; background: var(--latar); padding: 10px; max-width: 100%; }
 .pd-gbr img { max-height: 640px; width: auto; height: auto; margin-inline: auto; border-radius: 8px; }

@@ -195,6 +195,32 @@ async function buatUser(email, pw) {
   await pg.reload(); await pg.waitForSelector('.lencana');
   const t5 = await pg.textContent('#isi');
   cek('setelah disetujui tamu melihat rekening', t5.includes('1234567890') && t5.includes('400.000'));
+  // admin mengubah tanggal, peserta, dan nomor
+  const bukaUbah = async () => { await adm.click('.pesanan'); await adm.waitForSelector('#ubah'); await adm.click('#ubah summary'); };
+  const doc = () => adm.evaluate(async (id) => (await APT.db.collection('bookings').doc(id).get()).data(), idBaru);
+  const simpanUbah = async () => { await adm.click('#u_simpan'); await adm.waitForFunction(() => document.querySelector('#u_simpan') && !document.querySelector('#ubah').open); };
+  await bukaUbah();
+  cek('tombol simpan mati bila tidak ada perubahan', await adm.isDisabled('#u_simpan'));
+  await adm.fill('#u_wa', '12');
+  cek('nomor WhatsApp ngawur ditolak', (await adm.isDisabled('#u_simpan')) && (await adm.textContent('#u_info')).includes('tidak valid'));
+  await adm.fill('#u_wa', '0812-9999-8888'); await adm.fill('#u_tgl', '2099-04-04'); await adm.fill('#u_dws', '3'); await adm.fill('#u_ank', '1');
+  cek('pratinjau total baru', (await adm.textContent('#u_info')).includes('1.800.000'));
+  await simpanUbah();
+  let d = await doc();
+  cek('data baru tersimpan', d.tanggal === '2099-04-04' && d.dewasa === 3 && d.anak === 1 && d.wa === '6281299998888' && d.estimasiTotal === 1800000 && d.dpDiminta === 0 && d.status === 'dikonfirmasi', JSON.stringify(d));
+  cek('DP di panel ikut jumlah baru', (await adm.inputValue('#dpq')) === '800000');
+  await pg.goto(BASE + '/lacak.html?id=' + idBaru); await pg.waitForSelector('.tiket');
+  const t6 = await pg.textContent('#isi');
+  cek('tiket tamu memuat data baru', t6.includes('4 April 2099') && t6.includes('3 dewasa, 1 anak') && t6.includes('1.800.000'));
+  // lunas lalu peserta bertambah: status turun
+  await adm.selectOption('#st', 'lunas'); await adm.fill('#dbr', '1800000'); await adm.click('#simpan'); await adm.waitForSelector('#laci .laci', { state: 'detached' });
+  await bukaUbah(); await adm.fill('#u_dws', '4'); await simpanUbah(); d = await doc();
+  cek('lunas + tambah peserta menjadi DP diterima', d.status === 'dp' && d.estimasiTotal === 2300000 && d.dibayar === 1800000, d.status);
+  await adm.click('#ubah summary'); await adm.fill('#u_dws', '1'); await adm.fill('#u_ank', '0');
+  cek('peringatan kelebihan bayar', (await adm.textContent('#u_info')).includes('kelebihan bayar'));
+  await adm.click('#x');
+  await adm.click('.tab[data-t=riwayat]'); await adm.waitForSelector('.tabel tbody tr');
+  cek('riwayat mencatat ubah data', (await adm.textContent('.tabel')).includes('ubah data'));
   await pg.goto(BASE + '/index.html'); await pg.waitForSelector('.agenda-baris');
   cek('agenda menampilkan jadwal yang masih buka', (await pg.$$('.agenda-baris')).length >= 2);
   await pg.click('.agenda-baris[href*="paketC"]'); await pg.waitForSelector('#form');
